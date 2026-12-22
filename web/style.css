@@ -25,6 +25,7 @@ main { display: flex; min-height: 100vh; }
 #caption span { display: block; font-size: 20px; line-height: 1.5; margin-top: 14px; color: #38434b; white-space: pre-line; }
 
 #panel { width: var(--side); flex: none; height: 100vh; overflow-y: auto; position: sticky; top: 0; background: var(--panel); border-left: 1px solid var(--line); padding: 20px; display: flex; flex-direction: column; gap: 16px; }
+#fw { display: block; font-size: 13px; line-height: 1.4; color: var(--soft); white-space: nowrap; }
 #panel header, .col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 h1 { font-size: 22px; line-height: 1.2; margin: 0; white-space: nowrap; }
 #panel p { margin: 0; color: var(--soft); }

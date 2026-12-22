@@ -319,7 +319,10 @@ function words() {
   for (const id of ['color', 'size', 'ground']) $(id).setAttribute('aria-label', t(id));
   $('clean').textContent = t('clean');
   $('lang').options[0].textContent = `${t('auto')} (${T[best(navigator.languages || [navigator.language])].name})`;
-  $('version').textContent = emu ? `${t('firmware')} ${emu.pack.commit}.` : '';
+  const version = emu ? `${t('firmware')} ${emu.pack.name} (${emu.pack.commit})` : '';
+  $('version').textContent = version && version + '.';
+  $('fw').textContent = version;
+  if (emu) $('fw').href = `https://github.com/MegaTheLEGEND/Open-UV5R-Mini/commit/${emu.pack.commit}`;
   $('sound').textContent = t(speaker.on ? 'soundon' : 'soundoff');
   $('sound').setAttribute('aria-pressed', speaker.on);
   $('save').textContent = t('saveas');

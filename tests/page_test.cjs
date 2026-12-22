@@ -62,6 +62,8 @@ const check = (what, ok) => { console.log((ok ? 'ok    ' : 'FAIL  ') + what); ba
     return Promise.all(all.map(u => new Promise(r => { const i = new Image(); i.onload = () => r(i.naturalWidth); i.onerror = () => r(0); i.src = u; })));
   });
   check(`the icons and the picture for links (${icons})`, icons.length === 3 && icons.every(Boolean) && icons[2] === 1200);
+  const pack = JSON.parse(fs.readFileSync(path.join(root, 'fw', 'firmware.json'))), fw = await p.textContent('#fw');
+  check(`the firmware it runs is named: ${fw}`, pack.name && fw === `Firmware ${pack.name} (${pack.commit})` && (await p.getAttribute('#fw', 'href')).endsWith('/' + pack.commit));
   check('the project on GitHub is in view', await p.isVisible('#github a[href="https://github.com/michalsiman/Emulator"]'));
   await p.click('#clean');
   await p.keyboard.down('ArrowDown');

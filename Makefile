@@ -19,7 +19,7 @@ web/emu.wasm: $(SRC) $(HDR) Makefile
 
 firmware:
 	$(MAKE) -C $(OPEN) TOOLCHAIN=$(abspath $(TOOLCHAIN)) BUILD=build/fw
-	python3 tools/pack.py --build $(OPEN)/build/fw --nm $(TOOLCHAIN)/llvm-nm --commit $$(git -C $(OPEN) rev-parse --short HEAD) -o web/fw
+	python3 tools/pack.py --build $(OPEN)/build/fw --nm $(TOOLCHAIN)/llvm-nm --name $$(git -C $(OPEN) describe --tags) --commit $$(git -C $(OPEN) rev-parse --short HEAD) -o web/fw
 
 apps:
 	node tools/apps.mjs --apps $(APPS) --open $(OPEN) --llvm $(TOOLCHAIN)/..

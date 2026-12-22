@@ -2,11 +2,12 @@
 """Packs a build of Open UV-5R Mini for the emulator: firmware.bin and a small JSON with the addresses of the functions
 the emulator replaces (from the build's symbols).
 
-    python3 tools/pack.py --build ../Open-UV5R-Mini/build/fw --nm <pi32v2-llvm>/bin/llvm-nm --name main --commit SHA -o web/fw
+    python3 tools/pack.py --build ../Open-UV5R-Mini/build/fw --nm <pi32v2-llvm>/bin/llvm-nm --name v1.0.26 --commit SHA -o web/fw
 """
 import argparse
 import json
 import os
+import re
 import shutil
 import subprocess
 
@@ -49,12 +50,12 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--build', required=True)
     ap.add_argument('--nm', required=True)
-    ap.add_argument('--name', default='')
+    ap.add_argument('--name', default='', help='what git describe --tags says: the page shows v1.0.26-56-g66aade5 as v1.0.26+56')
     ap.add_argument('--commit', default='')
     ap.add_argument('-o', required=True)
     a = ap.parse_args()
     os.makedirs(a.o, exist_ok=True)
-    p = pack(a.nm, a.build, a.name, a.commit)
+    p = pack(a.nm, a.build, re.sub(r'-(\d+)-g[0-9a-f]+$', r'+\1', a.name), a.commit)
     json.dump(p, open(os.path.join(a.o, 'firmware.json'), 'w'), indent=0)
     shutil.copy(os.path.join(a.build, 'firmware.bin'), os.path.join(a.o, 'firmware.bin'))
     print('%d functions replaced' % (len(p['hooks']) + len(p['page'])))
