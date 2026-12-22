@@ -28,7 +28,9 @@ def main():
     modules = {'emulator/' + m: 'data:text/javascript;base64,' + base64.b64encode(bare(m).encode()).decode()
                for m in ('emulator.js', 'shelf.js', 'store.js', 'audio.js', 'radio.js', 'scene.js', 'air.js', 'lang.js', 'guide.js')}
     page = text('index.html')
-    for old, new in (('<link rel="stylesheet" href="style.css">', '<style>\n%s</style>\n<script type="importmap">%s</script>' % (text('style.css'), json.dumps({'imports': modules}))),
+    for old, new in (('href="icon.svg"', 'href="data:image/svg+xml;base64,%s"' % b64('icon.svg')),
+                     ('<link rel="apple-touch-icon" href="icon.png">\n', ''),
+                     ('<link rel="stylesheet" href="style.css">', '<style>\n%s</style>\n<script type="importmap">%s</script>' % (text('style.css'), json.dumps({'imports': modules}))),
                      ('<script type="module" src="app.js"></script>', '<script>window.FILES = %s;</script>\n<script type="module">\n%s</script>' % (json.dumps({n: b64(n) for n in names}), bare('app.js')))):
         assert page.count(old) == 1, old
         page = page.replace(old, new)
