@@ -2,51 +2,19 @@ import { Emulator, LCD } from './emulator.js';
 import * as shelf from './shelf.js';
 import * as store from './store.js';
 import { Speaker } from './audio.js';
+import { Air } from './air.js';
+import { T, best } from './lang.js';
 import { Scene, Recorder } from './scene.js';
 import { Radio, KEYS, PTT, KNOB, W, H } from './radio.js';
 
-const T = {
-  cs: {
-    on: 'Zapnout', off: 'Vypnout', clean: 'Čistý záběr', air: 'Okolí rádia', signal: 'Přijímaný signál', battery: 'Baterie',
-    captions: 'Titulek pro video', title: 'Nadpis', text: 'Popis', showkeys: 'Zvýraznit stisknuté klávesy', keyboard: 'Ovládání z klávesnice',
-    keyhelp: 'Číslice, * a #. Šipky nahoru a dolů, Enter = MENU, Esc = EXIT, A = A/B, V = V/M, L = svítilna, = je klávesa =. Mezerník drží PTT A. F zapne a vypne čistý záběr.',
-    about: 'O emulátoru', limits: 'Běží tu skutečný firmware. Rádiová část a Bluetooth jsou jen simulace: nic se nevysílá ani nepřijímá. Časování není přesné, takže emulátor neprokazuje, že je firmware bezpečný pro skutečné rádio.',
-    credit: 'Firmware a model instrukcí:', running: 'Běží', tx: 'Vysílá (jen simulace)', isoff: 'Vypnuto', stopped: 'Emulátor se zastavil: ', loading: 'Načítám firmware…',
-    failed: 'Nepodařilo se načíst emulátor: ', lang: 'English', firmware: 'Firmware',
-    apps: 'Mini aplikace', find: 'Hledat aplikaci', open: 'Otevřít', install: 'Nainstalovat a otevřít', remove: 'Odebrat', tocaption: 'Do titulku', appfile: 'Přidat ze souboru .bin',
-    installed: 'v rádiu', cannotopen: 'Aplikace je v rádiu, ale nepodařilo se ji otevřít. Zkuste MENU, APPS nebo BLUETOOTH.', added: 'Přidáno: ',
-    'not-an-app': 'Tohle není přeložená mini aplikace.', 'not-for-shelf': 'Tahle aplikace není přeložená pro externí paměť rádia.', 'no-room': 'V paměti rádia už není místo. Nejdřív nějakou aplikaci odeberte.', 'too-many': 'Rádio už má 64 aplikací, víc jich neumí.',
-    memory: 'Paměť rádia', kept: 'Nastavení, kanály a aplikace zůstávají uložené v tomto prohlížeči.', notkept: 'Tento prohlížeč ukládání nedovolil. Po zavření stránky se vše zapomene, zálohujte do souboru.',
-    backup: 'Zálohovat', restore: 'Obnovit', wipe: 'Smazat vše', sure: 'Smazat nastavení, kanály a aplikace emulovaného rádia?', 'not-a-backup': 'Tohle není záloha paměti rádia (2 MB).',
-    soundon: 'Zvuk zapnutý', soundoff: 'Zvuk vypnutý', heard: 'Co je v signálu slyšet', heardmorse: 'Morseovka VVV TEST', heardquiet: 'Tichá nosná', heardfile: 'Zvukový soubor…', badsound: 'Tenhle zvukový soubor prohlížeč neumí přehrát.',
-    video: 'Nahrávání videa', shape: 'Formát', wide: 'Na šířku 1920 × 1080', tall: 'Na výšku 1080 × 1920', square: 'Čtverec 1080 × 1080', record: 'Nahrávat', stop: 'Zastavit', saveas: 'Stáhnout video',
-    recording: 'Nahrává se rádio, titulek a zvuk. Nechte tuto stránku viditelnou.', norecord: 'Tento prohlížeč nahrávat video neumí.', recfailed: 'Nahrávání se nepovedlo: ',
-  },
-  en: {
-    on: 'Switch on', off: 'Switch off', clean: 'Clean shot', air: 'Around the radio', signal: 'Signal on the air', battery: 'Battery',
-    captions: 'Caption for a video', title: 'Heading', text: 'Text', showkeys: 'Highlight pressed keys', keyboard: 'Keyboard control',
-    keyhelp: 'Digits, * and #. Up and down arrows, Enter = MENU, Esc = EXIT, A = A/B, V = V/M, L = lamp, = is the = key. Space holds PTT A. F turns the clean shot on and off.',
-    about: 'About', limits: 'This runs the real firmware. The radio part and Bluetooth are only simulated: nothing is sent or received. Timing is not exact, so the emulator does not prove that a firmware is safe on a real radio.',
-    credit: 'Firmware and instruction model:', running: 'Running', tx: 'Transmitting (simulated)', isoff: 'Off', stopped: 'The emulator stopped: ', loading: 'Loading the firmware…',
-    failed: 'The emulator did not load: ', lang: 'Čeština', firmware: 'Firmware',
-    apps: 'Mini apps', find: 'Find an app', open: 'Open', install: 'Install and open', remove: 'Remove', tocaption: 'Use as caption', appfile: 'Add from a .bin file',
-    installed: 'installed', cannotopen: 'The app is in the radio but did not open. Try MENU, then APPS or BLUETOOTH.', added: 'Added: ',
-    'not-an-app': 'This is not a built mini app.', 'not-for-shelf': 'This app was not built for the outside flash of the radio.', 'no-room': 'No room left in the radio. Remove an app first.', 'too-many': 'The radio has 64 apps already and takes no more.',
-    memory: 'Memory of the radio', kept: 'Settings, channels and apps stay in this browser.', notkept: 'This browser did not allow storing. All is forgotten when the page is closed: make a backup file.',
-    backup: 'Back up', restore: 'Restore', wipe: 'Erase all', sure: 'Erase the settings, channels and apps of the emulated radio?', 'not-a-backup': 'This is not a backup of the radio\'s memory (2 MB).',
-    soundon: 'Sound on', soundoff: 'Sound off', heard: 'What the signal carries', heardmorse: 'Morse code VVV TEST', heardquiet: 'A quiet carrier', heardfile: 'A sound file…', badsound: 'The browser cannot play this sound file.',
-    video: 'Record a video', shape: 'Format', wide: 'Wide 1920 × 1080', tall: 'Tall 1080 × 1920', square: 'Square 1080 × 1080', record: 'Record', stop: 'Stop', saveas: 'Download the video',
-    recording: 'Recording the radio, the caption and the sound. Keep this page in view.', norecord: 'This browser cannot record video.', recfailed: 'The recording failed: ',
-  },
-};
 const SHORT = { MENU: 'Enter', '▲': 'ArrowUp', '▼': 'ArrowDown', EXIT: 'Escape', 'V/M': 'v', 'A/B': 'a', LAMP: 'l' };     // the others: their own character
 
 const $ = id => document.getElementById(id);
 const prefs = { get: k => { try { return localStorage.getItem('emulator.' + k); } catch { return null; } },
   set: (k, v) => { try { localStorage.setItem('emulator.' + k, v); } catch { /* private window */ } } };
-let lang = prefs.get('lang') || (/^(cs|sk)/.test(navigator.language) ? 'cs' : 'en');
-let emu = null, error = '';
-const t = k => T[lang][k];
+let choice = prefs.get('lang') in T ? prefs.get('lang') : 'auto', lang;      // what was chosen, and what is shown
+let emu = null, air = null, power = null, error = '';
+const t = k => T[lang][k] ?? T.en[k];
 
 /* ---- keys: one at a time, as the radio's keypad ---- */
 const buttons = new Map(), byKey = new Map();
@@ -220,16 +188,17 @@ const speaker = new Speaker();
 speaker.mute(prefs.get('sound') === 'off');
 for (const e of ['pointerdown', 'keydown']) document.addEventListener(e, () => speaker.wake(), true);
 $('sound').onclick = () => { speaker.mute(speaker.on); prefs.set('sound', speaker.on ? 'on' : 'off'); words(); };
-let heard = 'morse';
+let heard = 'talk';
 $('heard').onchange = () => {
   if ($('heard').value === 'file') { $('heardinput').click(); if (!speaker.sound) { $('heard').value = heard; return; } }
-  speaker.use(heard = $('heard').value);
+  heard = $('heard').value;
+  onair();
 };
 $('heardinput').onchange = async () => {
   const f = $('heardinput').files[0];
   $('heardinput').value = '';
   if (!f) return;
-  try { await speaker.file(await f.arrayBuffer()); $('heard').value = heard = 'file'; } catch { alert(t('badsound')); }
+  try { await speaker.file(await f.arrayBuffer()); $('heard').value = heard = 'file'; onair(); } catch { alert(t('badsound')); }
 };
 
 /* ---- recording ---- */
@@ -286,10 +255,11 @@ function recordLabel() {
 }
 
 function words() {
+  lang = choice === 'auto' ? best(navigator.languages || [navigator.language]) : choice;
   document.documentElement.lang = lang;
   for (const e of document.querySelectorAll('[data-t]')) e.textContent = t(e.dataset.t);
   $('clean').textContent = t('clean');
-  $('lang').textContent = t('lang');
+  $('lang').options[0].textContent = `${t('auto')} (${T[best(navigator.languages || [navigator.language])].name})`;
   $('version').textContent = emu ? `${t('firmware')} ${emu.pack.commit}.` : '';
   $('sound').textContent = t(speaker.on ? 'soundon' : 'soundoff');
   $('sound').setAttribute('aria-pressed', speaker.on);
@@ -300,12 +270,29 @@ function words() {
   $('memorytext').textContent = t(stored ? 'kept' : 'notkept');
   showApps();
   battery();
+  onair();
 }
 $('clean').onclick = clean;
 $('title').oninput = $('text').oninput = caption;
 $('battery').oninput = battery;
-$('signal').onchange = () => emu && emu.signal($('signal').checked ? 1 : 0);
-$('lang').onclick = () => { lang = lang === 'cs' ? 'en' : 'cs'; prefs.set('lang', lang); words(); };
+/* ---- what is on the air ---- */
+const S = dbm => { const s = dbm + 93; return s > 0 ? `S9 +${s} dB` : `S${Math.max(0, Math.round(9 + s / 6))}`; };      // as on 2 m and 70 cm
+function onair() {
+  const dbm = +$('level').value, mhz = +$('freq').value.replace(',', '.');
+  $('dbm').textContent = `${dbm} dBm, ${S(dbm)}`;
+  if (air) air.set($('signal').checked && mhz > 0 ? { f: Math.round(mhz * 1e5), dbm, what: heard } : null);
+}
+function fromradio() { if (emu && emu.state === 'on') $('freq').value = (emu.selected() / 1e5).toFixed(5).replace(/0{1,2}$/, ''); onair(); }
+$('fromradio').onclick = fromradio;
+$('signal').onchange = () => { if ($('signal').checked && !$('freq').value) fromradio(); else onair(); };
+$('freq').oninput = $('level').oninput = onair;
+$('busy').onchange = () => { if (air) air.busy = $('busy').checked; };
+$('packet').onclick = () => air && air.packet(0);
+$('dtmf').onclick = () => { if (!emu) return; if (!$('signal').checked) { $('signal').checked = true; $('signal').onchange(); } setTimeout(() => emu.dtmf('123'), 400); };
+for (const [id, { name }] of [['auto', { name: '' }], ...Object.entries(T)]) { const o = new Option(name, id); if (id !== 'auto') o.lang = id; $('lang').add(o); }
+$('lang').value = choice;
+$('lang').onchange = () => { choice = $('lang').value; prefs.set('lang', choice); words(); };
+window.addEventListener('languagechange', words);
 $('knob').onclick = $('power').onclick = () => { if (emu) { if (emu.state === 'on') emu.powerOff(); else emu.powerOn(); } };
 
 /* ---- the screen and the clock ---- */
@@ -315,7 +302,9 @@ function frame(now) {
   if (emu) {
     emu.tones();                                // those of a fast run (opening an app) are not played
     emu.run(Math.min(now - before, 100));       // after a pause the radio goes on from where it was
-    speaker.play(emu.ears, emu.tones());
+    if (emu.starts !== power) { power = emu.starts; air.again(); }     // it was switched on anew
+    air.tick();
+    speaker.play(emu.ears, air.heard, emu.tones());
     keep(false);
     emu.draw(image.data);
     ctx.putImageData(image, 0, 0);
@@ -342,8 +331,9 @@ try {
   try { flash = await store.load(); } catch { stored = false; }
   emu = await Emulator.create(wasm, read(pack), bin, flash);
   seen = emu.writes;
+  air = new Air(emu);
   apps = read(await load('apps/index.json'));
   window.emulator = emu;                        // for the browser's console and tests/page_test.cjs
-  emu.signal($('signal').checked ? 1 : 0);
+  air.busy = $('busy').checked;
   words();
 } catch (e) { error = e.message; }

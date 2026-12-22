@@ -6,6 +6,8 @@ apps without a radio, for showing the system to others and for making videos wit
 
 ## Try it
 
+<https://michalsiman.github.io/Emulator/>, or from a copy of this repository:
+
 ```
 python3 -m http.server -d web 8080
 ```
@@ -16,9 +18,9 @@ without a server (tested by `node tests/bundle_test.cjs`).
 
 | Key | Does |
 | --- | --- |
-| digits, `*`, `#`, `=` | the same key of the radio |
+| digits, `*`, `#`, `=` | the same key of the radio; `=` is the one at the side, under PTT A and B |
 | arrows up and down, Enter, Esc | UP, DOWN, MENU, EXIT |
-| A, V, L | A/B, V/M, the lamp |
+| A, V, L | A/B, V/M, the framed key (lamp) |
 | space, held | PTT-A |
 | F | the clean shot: only the radio and the caption |
 
@@ -31,7 +33,7 @@ without a server (tested by `node tests/bundle_test.cjs`).
 | 3 | installing and running mini apps | works: the 59 of [UV-5R-Mini-Apps](https://github.com/michalsiman/UV-5R-Mini-Apps) are in the page, others from a built `.bin`. Building from source in the page: to do |
 | 4 | recording a video in the page: radio, caption and sound; wide, tall or square | works. mp4 where the browser can make it, else webm |
 | 5 | sound | works: the radio's beeps and tones, receiver noise, and a signal with Morse code or a sound file. To do: FM radio, decoded voice, the sound of what is transmitted |
-| 6 | a simulated BK4819: signal strength on chosen frequencies, DTMF, packets | to do. Now there is one strong signal, on or off |
+| 6 | what is on the air: a signal of a chosen level and content, a busy band of made-up stations, APRS packets, DTMF, CTCSS | works for the receiver, the squelch, scanning, the spectrum, APRS and KISS TNC. To do: digital voice, text messages, a computer on the cable |
 
 ## What it is not
 
@@ -41,7 +43,7 @@ without a server (tested by `node tests/bundle_test.cjs`).
 - Only a build with its symbols runs, not any `.ufw`: functions that drive missing parts are replaced by their address
   (`tools/pack.py`).
 - 486 of the 1171 instruction forms, mostly DSP ones, are not there. The emulator stops and names one if a program uses it.
-- An app that needs a received signal, Bluetooth or a computer on the cable opens, but has nothing to work with yet.
+- The levels, the filter and the noise of the receiver are guesses, not measured on a radio. Apps for digital voice, Bluetooth or a computer on the cable open, but have nothing to work with yet.
 - The transmit calibration, the battery's levels and the settings of a new radio are made up, as in the firmware's own emulator. There is no stock firmware, ROM or data of a
   radio in this repository, and none may be added.
 
@@ -54,6 +56,8 @@ without a server (tested by `node tests/bundle_test.cjs`).
 | `core/board.c` | registers, display, flash chips, and the replaced functions |
 | `web/emulator.js` | the radio for JavaScript, without a page |
 | `web/app.js`, `index.html`, `style.css` | the page |
+| `web/air.js` | the stations and packets around the radio |
+| `web/lang.js` | the page's words in 13 languages. The radio's display is the firmware's |
 | `web/audio.js` | the speaker |
 | `web/radio.js` | how the radio looks, on the page and in videos |
 | `web/scene.js` | the picture of a video: radio and caption; the recorder |
@@ -73,6 +77,8 @@ firmware, and `make apps` the mini apps: they need checkouts of Open UV-5R Mini 
 | `make check-boot` | a whole start of the firmware against the Python emulator of Open UV-5R Mini: registers, flags and pc after each instruction, then the picture on the display |
 | `node tests/web_test.mjs` | the WebAssembly build: start, keys, menu, receiving, transmitting, kept settings, apps in and out |
 | `node tests/apps_test.mjs` | each app of `web/apps/`: opens from the menu, takes keys, closes |
+| `node tests/air_test.mjs` | what the radio receives: level, squelch, DTMF, the spectrum, packets in APRS and KISS TNC, a busy band |
+| `node tests/lang_test.cjs` | the languages: complete, chosen by the browser, nothing wider than the panel (needs Playwright) |
 | `node tests/video_test.cjs` | recording in Chromium: the three formats, played back: picture and sound (needs Playwright) |
 | `node tests/page_test.cjs` | the page in Chromium (needs Playwright) |
 

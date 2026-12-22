@@ -93,6 +93,7 @@ export class Emulator {
 
   powerOn() {
     this.x.emu_power_on(1);
+    this.starts = (this.starts || 0) + 1;
     this.state = 'on';
   }
 
@@ -175,7 +176,29 @@ export class Emulator {
   key(code) { this.x.emu_key(code, 0); }
   keyUp() { this.x.emu_key_up(6); }             // the firmware must see it a few times before it counts
   ptt(mask) { this.x.emu_ptt(mask); }           // 1: PTT-A, 2: PTT-B
-  signal(f) { this.air = f; this.x.emu_signal(f); }           // 0: none, 1: on every frequency, else in 10 Hz
+  signal(f) { this.x.emu_signal(f); }           // 1: a strong one on every frequency, 0: only the stations
+  station(k, f, dbm, ctcss = 0) { this.x.emu_station(k, f, dbm, ctcss); }      // f in 10 Hz (0: gone), ctcss in 0.1 Hz
+  get heardStation() { return this.state === 'on' ? this.x.emu_heard() : -1; }        // its number, 24 for signal(1), -1 none
+  get tuned() { return this.x.emu_bk(0x38) & 0xFFFF | this.x.emu_bk(0x39) << 16; }
+
+  // A packet for the chip's modem. make(twice) gives the FIFO's bytes: with two samples a bit when the firmware listens so
+  packet(f, make) {
+    const b = make(this.x.emu_bk(0x72) === 24778);
+    this.bytes.set(b, this.x.emu_fsk());
+    this.x.emu_fsk_put(b.length, f, 4000);
+  }
+
+  dtmf(text) { for (const c of text) { const k = '0123456789ABCD*#'.indexOf(c); if (k >= 0) this.x.emu_dtmf(k); } }
+
+  // The frequency on the selected side, in 10 Hz. Dual watch looks at the other side in turns, so this waits for it
+  selected() {
+    const mhz = +(/freq (\d+\.\d+)/.exec((this.ask('!state') || []).join(' '))?.[1] || 0);
+    for (let k = 0; k < 60; k++) {
+      if (!mhz || Math.abs(this.tuned / 1e5 - mhz) < 0.001) return this.tuned;
+      this.pass(10);
+    }
+    return Math.round(mhz * 1e5);
+  }
   battery(volts) { this.x.emu_battery(Math.round(volts / 0.010875)); }
 
   get lights() {
@@ -187,9 +210,9 @@ export class Emulator {
 
   // The speaker: open (its amplifier is on and the receiver is heard), how loud (0 to 1), and whether there is a signal
   get ears() {
-    const { x } = this, f = x.emu_bk(0x38) & 0xFFFF | x.emu_bk(0x39) << 16;
+    const { x } = this;
     return { open: this.state === 'on' && !this.transmits && !!(x.emu_port_b() & 1 << 8) && !!(x.emu_bk(0x47) >> 8 & 15),
-      volume: (x.emu_bk(0x48) >> 4 & 63) / 63, signal: this.air === 1 || !!this.air && this.air === f };
+      volume: (x.emu_bk(0x48) >> 4 & 63) / 63, signal: this.heardStation >= 0 };
   }
 
   // The tones begun since the last time: {at (ms from now, below 0: ago), hz, hz2, ms}; one ends the one before it

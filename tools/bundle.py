@@ -26,7 +26,7 @@ def main():
     def bare(m):                                # a module in a data: URL can only import by such names
         return text(m).replace("from './", "from 'emulator/")
     modules = {'emulator/' + m: 'data:text/javascript;base64,' + base64.b64encode(bare(m).encode()).decode()
-               for m in ('emulator.js', 'shelf.js', 'store.js', 'audio.js', 'radio.js', 'scene.js')}
+               for m in ('emulator.js', 'shelf.js', 'store.js', 'audio.js', 'radio.js', 'scene.js', 'air.js', 'lang.js')}
     page = text('index.html')
     for old, new in (('<link rel="stylesheet" href="style.css">', '<style>\n%s</style>\n<script type="importmap">%s</script>' % (text('style.css'), json.dumps({'imports': modules}))),
                      ('<script type="module" src="app.js"></script>', '<script>window.FILES = %s;</script>\n<script type="module">\n%s</script>' % (json.dumps({n: b64(n) for n in names}), bare('app.js')))):

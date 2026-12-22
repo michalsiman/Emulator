@@ -5,7 +5,7 @@ const MORSE = { V: '...-', T: '-', E: '.', S: '...' };
 export class Speaker {
   constructor() {
     this.on = true;
-    this.source = 'morse';                      // the signal: quiet, morse, or file (this.sound)
+    this.loops = {};                            // what a signal can carry: morse, talk, packet, file (this.sound)
     this.ctx = null;
   }
 
@@ -34,7 +34,7 @@ export class Speaker {
     for (let k = 0; k < d.length; k++) d[k] = Math.random() * 2 - 1;
     this.noise = this.loop(noise, band);
     this.band = band;
-    this.use(this.source);
+    for (const what of ['morse', 'talk', 'packet']) this.loops[what] = this.loop(this[what](), band);
   }
 
   loop(buffer, to) {
@@ -64,18 +64,43 @@ export class Speaker {
     return b;
   }
 
+  // Something like a voice through a wall: buzz with moving vowels in syllables. No words, and nobody's
+  talk() {
+    const c = this.ctx, b = c.createBuffer(1, c.sampleRate * 7, c.sampleRate), d = b.getChannelData(0);
+    let t = 0, r = 5, one = [0, 0, 0, 0];
+    const rnd = () => (r = r * 16807 % 2147483647) / 2147483647;
+    while (t < 6.6) {
+      const len = 0.09 + rnd() * 0.16, pitch = 105 + rnd() * 45, f1 = 300 + rnd() * 500, f2 = 900 + rnd() * 1300;
+      for (let k = Math.floor(t * c.sampleRate), n = 0, end = len * c.sampleRate; n < end; k++, n++) {
+        const s = n / c.sampleRate, p = s * pitch % 1, w = 2 * Math.PI / c.sampleRate, buzz = p * 2 - 1;
+        const res = (o, f, q) => { const g = Math.exp(-w * q), v = buzz * (1 - g) + 2 * g * Math.cos(w * f) * one[o] - g * g * one[o + 1]; one[o + 1] = one[o]; return one[o] = v; };
+        d[k] = (res(0, f1, 60) + 0.6 * res(2, f2, 90)) * Math.sin(Math.PI * n / end) * 0.5;
+      }
+      t += len + (rnd() < 0.18 ? 0.25 + rnd() * 0.3 : 0.015);
+    }
+    let top = 0;
+    for (const x of d) top = Math.max(top, Math.abs(x));
+    for (let k = 0; k < d.length; k++) d[k] *= 0.8 / top;
+    return b;
+  }
+
+  // The two tones of 1200 bit/s packets, in turns at random
+  packet() {
+    const c = this.ctx, b = c.createBuffer(1, c.sampleRate, c.sampleRate), d = b.getChannelData(0);
+    for (let k = 0, p = 0, f = 1200, bit = -1; k < d.length; k++) {
+      const n = Math.floor(k / c.sampleRate * 1200);
+      if (n !== bit) { bit = n; if (Math.random() < 0.5) f = 3400 - f; }
+      p += 2 * Math.PI * f / c.sampleRate;
+      d[k] = Math.sin(p) * 0.6;
+    }
+    return b;
+  }
+
   async file(bytes) {
     this.wake();
     this.sound = await this.ctx.decodeAudioData(bytes);
-    this.use('file');
-  }
-
-  use(what) {
-    this.source = what;
-    if (!this.ctx) return;
-    this.signal?.end();
-    const b = what === 'morse' ? this.morse() : what === 'file' ? this.sound : null;
-    this.signal = b ? this.loop(b, this.band) : null;
+    this.loops.file?.end();
+    this.loops.file = this.loop(this.sound, this.band);
   }
 
   mute(off) {
@@ -83,14 +108,14 @@ export class Speaker {
     if (this.ctx) this.master.gain.value = this.on ? 1 : 0;
   }
 
-  // ears: emulator.ears; tones: emulator.tones(), their time in ms from now
-  play(ears, tones) {
+  // ears: emulator.ears; what: what the signal carries (nothing here: a quiet carrier); tones: emulator.tones(), their time in ms from now
+  play(ears, what, tones) {
     const c = this.ctx;
     if (!c || c.state !== 'running') return;
     const now = c.currentTime, set = (p, v) => p.setTargetAtTime(v, now, 0.008);
     set(this.volume.gain, ears.open ? ears.volume * 0.9 : 0);
     set(this.noise.gain, ears.open ? ears.signal ? 0.015 : 0.35 : 0);
-    if (this.signal) set(this.signal.gain, ears.open && ears.signal ? 1 : 0);
+    for (const [name, l] of Object.entries(this.loops)) set(l.gain, ears.open && ears.signal && name === what ? 1 : 0);
     for (const { at, hz, hz2, ms } of tones) {
       const from = now + 0.02 + Math.max(0, at) / 1000, end = from + ms / 1000;
       if (this.beep) { this.beep.gain.cancelScheduledValues(from); this.beep.gain.setTargetAtTime(0, from, 0.002); this.beep.stop(from + 0.03); this.beep = null; }

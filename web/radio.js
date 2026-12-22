@@ -9,12 +9,12 @@ const LIT = '#ffb02e', ON_LIT = '#1a1204', BLUE = '#3f9be8';
 
 // name on the page, key code, x, y, width, height, what is printed: [white, blue]
 export const KEYS = [
-  ['V/M', 2, 86, 484, 54, 39, ['V/M']], ['=', 0, 152, 484, 90, 39, []], ['A/B', 3, 253, 484, 54, 39, ['A/B']],
+  ['V/M', 2, 86, 484, 54, 39, ['V/M']], ['LAMP', 4, 152, 484, 90, 39, []], ['A/B', 3, 253, 484, 54, 39, ['A/B']],
   ['MENU', 5, 86, 596, 50, 34, ['MENU']], ['▲', 6, 144, 596, 53, 34, []], ['▼', 7, 197, 596, 53, 34, []], ['EXIT', 8, 259, 596, 50, 34, ['EXIT']],
   ['1', 9, 86, 640, 50, 32, ['1', '!']], ['2', 10, 144, 640, 50, 32, ['2', 'ABC']], ['3', 11, 201, 640, 50, 32, ['3', 'DEF']], ['*', 12, 259, 640, 50, 32, ['*', 'lock']],
   ['4', 13, 86, 680, 50, 32, ['4', 'GHI']], ['5', 14, 144, 680, 50, 32, ['5', 'JKL']], ['6', 15, 201, 680, 50, 32, ['6', 'MNO']], ['0', 16, 259, 680, 50, 32, ['0', 'space']],
   ['7', 17, 86, 720, 50, 32, ['7', 'PQRS']], ['8', 18, 144, 720, 50, 32, ['8', 'TUV']], ['9', 19, 201, 720, 50, 32, ['9', 'WXYZ']], ['#', 20, 259, 720, 50, 32, ['#', 'shift']],
-  ['LAMP', 4, 4, 490, 28, 54, []],
+  ['=', 0, 4, 490, 28, 54, []],                 // at the side, under PTT A and B
 ];
 export const PTT = [['PTT A', 1, 4, 230, 28, 112], ['PTT B', 2, 4, 348, 28, 112]];
 export const KNOB = [242, 34, 82, 96];
@@ -126,7 +126,7 @@ function icon(ctx, what, x, y, color) {         // around x, y
     ctx.lineTo(x + 13, y + 6 * s);
     ctx.lineTo(x, y + 2 * s);
     ctx.fill();
-  } else if (what === 'frame') {                // the key with four corners and a line: the firmware's = key
+  } else if (what === 'frame') {                // four corners and a line: the firmware's flashlight key
     for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { ctx.moveTo(x + 11 * a, y + 4 * b); ctx.lineTo(x + 11 * a, y + 11 * b); ctx.lineTo(x + 4 * a, y + 11 * b); }
     ctx.moveTo(x - 6, y);
     ctx.lineTo(x + 6, y);
@@ -150,16 +150,6 @@ function icon(ctx, what, x, y, color) {         // around x, y
     ctx.lineTo(x - 2, y - 1);
     ctx.lineTo(x - 5, y - 1);
     ctx.fill();
-  } else if (what === 'torch') {
-    ctx.fillRect(x - 2.5, y + 1, 5, 10);
-    ctx.moveTo(x - 5.5, y - 5);
-    ctx.lineTo(x + 5.5, y - 5);
-    ctx.lineTo(x + 2.5, y);
-    ctx.lineTo(x - 2.5, y);
-    ctx.fill();
-    ctx.beginPath();
-    for (const a of [-4, 0, 4]) { ctx.moveTo(x + a, y - 8); ctx.lineTo(x + a * 1.5, y - 12); }
-    ctx.stroke();
   }
 }
 
@@ -172,7 +162,7 @@ function key(ctx, [name, , x, y, w, h, [white, blue]], down, show) {
   const ink = lit ? ON_LIT : '#fff', sub = lit ? ON_LIT : BLUE, cy = y + d + h / 2 + 0.5;
   ctx.textBaseline = 'middle';
   if (name === '▲' || name === '▼') return icon(ctx, name === '▲' ? 'up' : 'down', x + w / 2, cy, ink);
-  if (name === '=') return icon(ctx, 'frame', x + w / 2, cy, sub);
+  if (name === 'LAMP') return icon(ctx, 'frame', x + w / 2, cy, sub);
   ctx.fillStyle = ink;
   if (!blue) {
     ctx.textAlign = 'center';
@@ -192,15 +182,18 @@ function side(ctx, name, x, y, w, h, down, show) {
   const lit = down && show, d = down ? 3 : 0;
   box(ctx, x + d, y, w - d, h, [8, 3, 3, 8], lit ? LIT : shade(ctx, x, 0, x + w, 0, [0, '#2a2b2e'], [0.3, '#5b5e63'], [1, '#33353a']));
   const ink = lit ? ON_LIT : '#e8eaec';
-  if (name === 'LAMP') return icon(ctx, 'torch', x + w / 2 + d / 2, y + h / 2, ink);
+  if (name === '=') {                           // two lines, as on the radio
+    ctx.fillStyle = ink;
+    for (const o of [-5, 3]) ctx.fillRect(x + w / 2 + d / 2 - 6, y + h / 2 + o, 12, 2.5);
+    return;
+  }
   ctx.save();
   ctx.translate(x + w / 2 + d / 2, y + h / 2);
-  ctx.rotate(-Math.PI / 2);
-  ctx.font = `700 14px ${FONT}`;
+  ctx.font = `700 19px ${FONT}`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillStyle = ink;
-  ctx.fillText(name, 0, 1);
+  ctx.fillText(name.slice(-1), 0, 1);           // A or B
   ctx.restore();
 }
 
@@ -234,7 +227,7 @@ export class Radio {
     path(ctx, c => { c.moveTo(212, 195); c.lineTo(303, 195); c.lineTo(303, 200); c.lineTo(180, 439); c.lineTo(120, 439); });
     ctx.fillStyle = '#ffffff08';
     ctx.fill();
-    for (const a of KEYS) if (a[0] === 'LAMP') side(ctx, 'LAMP', ...a.slice(2, 6), s.held === a[1], s.showkeys); else key(ctx, a, s.held === a[1], s.showkeys);
+    for (const a of KEYS) if (a[0] === '=') side(ctx, '=', ...a.slice(2, 6), s.held === a[1], s.showkeys); else key(ctx, a, s.held === a[1], s.showkeys);
     for (const [name, bit, ...at] of PTT) side(ctx, name, ...at, !!(s.ptt & bit), s.showkeys);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
   }

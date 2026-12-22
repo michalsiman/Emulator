@@ -453,6 +453,174 @@ static int flash_ok(u32 at, u32 n)              /* the firmware's own limits: a 
 	return 0;
 }
 
+/* ---- the BK4819 and what is on the air ----
+ *
+ * Stations (from the page) have a frequency, a level and perhaps a CTCSS tone. The chip hears them through its filter
+ * at the frequency it is tuned to, over a little noise; the squelch compares with the firmware's own thresholds
+ * (REG_78). The noise floor, the filter's slopes and the times are guesses, not measured. */
+#define STATIONS 24
+static struct { u32 f; int level; u32 ctcss; } station[STATIONS];    /* level: half dB above -160 dBm */
+static u32 ctc1;                                /* REG_07's first tone word: the CTCSS listened for */
+static int squelch_open;
+static u32 squelch_f, air_seed = 7;
+static u8 fsk[4096];                            /* a packet at the modem, as a transmitter's FIFO had it */
+static int fsk_len, fsk_pos;                    /* pos -2: its sync word not taken yet */
+static u32 fsk_f, fsk_until;
+static u8 dtmf[32];
+static int dtmf_n;
+static u8 sent[4096];                           /* what the firmware puts into the modem to send */
+static u32 sent_n, sent_len;
+
+static u32 tuned(void) { return (bk[0x38] & 0xFFFF) | bk[0x39] << 16; }
+
+static int strongest(int *who)                  /* half dB above -160 dBm */
+{
+	int best = 0, half = (bk[0x43] & 0x7000) == 0x3000 ? 850 : 450;  /* 10 Hz: the wide filter or the narrow one */
+	u32 f = tuned();
+	*who = -1;
+	for (int k = 0; k < STATIONS; k++) {
+		int d, l = station[k].level;
+		if (!station[k].f)
+			continue;
+		d = (int)(station[k].f - f);
+		d = (d < 0 ? -d : d) - half;
+		if (d > 4000)
+			continue;
+		if (d > 0)
+			l -= d / 5;                     /* 1 dB each 100 Hz */
+		if (l > best) {
+			best = l;
+			*who = k;
+		}
+	}
+	return best;
+}
+
+static int rssi(int *who)
+{
+	int noise, l;
+	air_seed = air_seed * 1103515245u + 12345;
+	noise = 66 + (int)(air_seed >> 16 & 7) - 3;     /* about -127 dBm */
+	if (rx_on == 1) {
+		*who = STATIONS;
+		return 180 + (int)(air_seed >> 20 & 1);
+	}
+	l = strongest(who);
+	if (l <= noise)
+		*who = -1;
+	return l > noise ? l + (int)(air_seed >> 20 & 1) : noise;
+}
+
+static int receiving(void) { return bk[0x30] && !(bk[0x30] & 2); }
+
+static int squelch(void)
+{
+	int who, l, limit;
+	if (!receiving())
+		return squelch_open = 0;
+	l = rssi(&who);
+	if (squelch_f != tuned()) {
+		squelch_f = tuned();
+		squelch_open = 0;
+	}
+	limit = squelch_open ? bk[0x78] & 0xFF : bk[0x78] >> 8 & 0xFF;
+	return squelch_open = l >= limit && who >= 0;
+}
+
+static u32 heard_tone(void)                     /* the CTCSS of the station heard, in REG_07's unit */
+{
+	int who;
+	rssi(&who);
+	return receiving() && who >= 0 && who < STATIONS ? station[who].ctcss * 206489u / 100000u : 0;
+}
+
+static int modem(void)                          /* a packet is there and the receiver is set up for one */
+{
+	int d = (int)(fsk_f - tuned());
+	if (fsk_len && (s32)(clock_ms - fsk_until) > 0)
+		fsk_len = 0;
+	return fsk_len && bk[0x59] & 0x1000 && bk[0x3F] & 0x1000 && (!fsk_f || (d < 600 && d > -600));
+}
+
+static u32 bk_read(u32 r)
+{
+	int who;
+	u32 v, t;
+	switch (r) {
+	case 0x0C:
+		v = squelch() ? 2 : 0;
+		if (modem() || bk[0x59] & 0x800 || (dtmf_n && v && bk[0x24] & 0x20))
+			v |= 1;
+		t = heard_tone();
+		if (t && t + t / 60 >= ctc1 && t <= ctc1 + ctc1 / 60)
+			v |= 0x400;
+		return v;
+	case 0x67: return receiving() ? (u32)rssi(&who) : 0;
+	case 0x65: return squelch() ? 12 : 70;          /* noise */
+	case 0x63: return 0;                            /* glitches */
+	case 0x64: return squelch() ? 900 : 40;
+	case 0x68: t = heard_tone(); return t ? t : 0x8000;     /* the tone scan */
+	case 0x69: return 0x8000;                       /* never a DCS word */
+	case 0x0D: case 0x0E: {                         /* the frequency counter: another radio very close */
+		int best = 220, k = -1;
+		for (int n = 0; n < STATIONS; n++)
+			if (station[n].f && station[n].level >= best) {
+				best = station[n].level;
+				k = n;
+			}
+		return k < 0 ? 0x8000 : r == 0x0D ? station[k].f >> 16 : station[k].f & 0xFFFF;
+	}
+	case 0x5F:
+		if (fsk_len && fsk_pos >= 0) {
+			v = fsk_pos + 1 < fsk_len ? fsk[fsk_pos] | fsk[fsk_pos + 1] << 8 : 0;
+			fsk_pos += 2;
+			if (fsk_pos >= fsk_len)
+				fsk_len = 0;
+			return v;
+		}
+		return 0;
+	default: return bk[r];
+	}
+}
+
+static u32 bk_read_plain(u32 r)                 /* as boot_chain.py, for the comparison with it */
+{
+	int heard = bk[0x30] && (rx_on == 1 || (u32)rx_on == tuned());
+	return r == 0x0C ? (heard ? 2 : 0) : r == 0x67 ? (heard ? 180 : 60) : bk[r];
+}
+
+static void bk_write(u32 r, u32 v)
+{
+	bk[r] = v;
+	if (r == 0x07 && v < 0x2000)
+		ctc1 = v;
+	if (r == 0x59 && v & 0x8000)
+		sent_n = 0;
+	if (r == 0x5F && sent_n + 2 <= sizeof sent) {
+		sent[sent_n++] = v & 255;
+		sent[sent_n++] = v >> 8;
+	}
+	if (r == 0x59 && v & 0x800)
+		sent_len = sent_n;
+	if (r == 0x02) {                                /* the interrupts that were there; reading them takes them */
+		bk[2] = bk[0x59] & 0x800 ? 0x8000 : 0;
+		if (!timed)
+			return;
+		if (dtmf_n && bk[0x24] & 0x20 && squelch()) {
+			bk[2] = 0x800;
+			bk[0x0B] = (u32)dtmf[0] << 8;
+			dtmf_n--;
+			for (int k = 0; k < dtmf_n; k++)
+				dtmf[k] = dtmf[k + 1];
+		} else if (modem()) {
+			int k = (int)(bk[0x5E] & 7) * 2;
+			bk[2] = fsk_pos < 0 ? 2 : fsk_pos + k < fsk_len ? 0x1000 : 0x3000;
+			if (fsk_pos < 0)
+				fsk_pos = 0;
+		}
+	}
+}
+
 static void do_hook(int h)
 {
 	u32 *R = cpu.R;
@@ -551,23 +719,8 @@ static void do_hook(int h)
 		break;
 	case H_ADV_START: ret(1); break;
 	case H_ADV_STOP: ret(0); break;
-	case H_BK_READ: {
-		u32 r = R[0] & 127, f = (bk[0x38] & 0xFFFF) | bk[0x39] << 16;
-		int heard = bk[0x30] && (rx_on == 1 || (u32)rx_on == f);
-		if (r == 0x0C)
-			ret(heard ? 2 : 0);
-		else if (r == 0x67)
-			ret(heard ? 180 : 60);
-		else
-			ret(bk[r]);
-		break;
-	}
-	case H_BK_WRITE:
-		bk[R[0] & 127] = R[1];
-		if (R[0] == 0x02)
-			bk[2] = 0;
-		ret(0);
-		break;
+	case H_BK_READ: ret(timed ? bk_read(R[0] & 127) : bk_read_plain(R[0] & 127)); break;
+	case H_BK_WRITE: bk_write(R[0] & 127, R[1] & 0xFFFF); ret(0); break;
 	case H_SYSTEM_START: phase = 1; break;
 	case H_UPDATE_MODE: cpu_stop("the radio is in its update mode", cpu.pc, ""); break;
 	case H_FLASH_READ:
@@ -772,6 +925,9 @@ EXPORT void emu_power_on(int real_time)
 	bad_writes = 0;
 	bt_on = 0;
 	tones = 0;
+	memset(station, 0, sizeof station);
+	fsk_len = dtmf_n = squelch_open = 0;
+	ctc1 = sent_n = sent_len = 0;
 	cpu_reset();
 }
 
@@ -794,6 +950,36 @@ EXPORT void emu_key_up(int least)               /* let go, but not before `least
 
 EXPORT void emu_ptt(int mask) { ptt = (mask & 1 ? 0x10 : 0) | (mask & 2 ? 0x1000 : 0); }
 EXPORT void emu_signal(int f) { rx_on = f; }    /* 0 none, 1 on every frequency, else only on f (10 Hz) */
+EXPORT void emu_station(int k, u32 f, int dbm, u32 ctcss)      /* f in 10 Hz, 0: gone; ctcss in 0.1 Hz, 0: none */
+{
+	if (k < 0 || k >= STATIONS)
+		return;
+	station[k].f = f;
+	station[k].level = (dbm + 160) * 2;
+	station[k].ctcss = ctcss;
+}
+EXPORT int emu_heard(void)                      /* the station heard now, STATIONS for emu_signal(1), or -1 */
+{
+	int who;
+	if (!receiving())
+		return -1;
+	rssi(&who);
+	return who;
+}
+EXPORT u8 *emu_fsk(void) { return fsk; }
+EXPORT int emu_fsk_put(int n, u32 f, u32 ms)    /* n bytes at emu_fsk() are a packet on f (0: any), for so long */
+{
+	if (n < 2 || n > (int)sizeof fsk)
+		return 0;
+	fsk_len = n;
+	fsk_pos = -2;
+	fsk_f = f;
+	fsk_until = clock_ms + ms;
+	return 1;
+}
+EXPORT void emu_dtmf(int code) { if (dtmf_n < (int)sizeof dtmf) dtmf[dtmf_n++] = code & 15; }
+EXPORT u8 *emu_sent(void) { return sent; }
+EXPORT u32 emu_sent_take(void) { u32 n = sent_len; sent_len = 0; return n; }
 EXPORT void emu_battery(int adc) { battery = adc; }     /* the converter's result, 10.875 mV a step; -1 not set */
 EXPORT const void *emu_tones(void) { return tone; }
 EXPORT u32 emu_tones_take(void) { u32 n = tones; tones = 0; return n; }
