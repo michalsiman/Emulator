@@ -23,7 +23,7 @@ concurrency:
   group: new-firmware
 
 env:
-  OPEN: https://github.com/MegaTheLEGEND/Open-UV5R-Mini
+  SOURCE: https://github.com/MegaTheLEGEND/Open-UV5R-Mini
 
 jobs:
   look:
@@ -44,7 +44,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           have=$(python3 -c "import json; print(json.load(open('web/fw/firmware.json'))['name'])")
-          newest=$(git ls-remote --tags --refs "$OPEN" 'v*' | sed 's|.*refs/tags/||' | grep -E '^v[0-9]+(\.[0-9]+)+$' | sort -V | tail -1)
+          newest=$(git ls-remote --tags --refs "$SOURCE" 'v*' | sed 's|.*refs/tags/||' | grep -E '^v[0-9]+(\.[0-9]+)+$' | sort -V | tail -1)
           echo "here: $have, newest release: $newest"
           [ -n "$newest" ]
           tag=$newest
@@ -78,7 +78,7 @@ jobs:
 
       - name: The firmware's source, the apps and the instruction set
         run: |
-          git clone -q --branch "$TAG" "$OPEN" Open-UV5R-Mini
+          git clone -q --branch "$TAG" "$SOURCE" Open-UV5R-Mini
           git clone -q --depth 1 https://github.com/MegaTheLEGEND/UV-5R-Mini-Apps
           git clone -q --depth 1 https://github.com/jvitkauskas/pi32v2-isa
 
@@ -172,7 +172,7 @@ jobs:
           path: new
       - name: A pull request, or an issue that says what is wrong
         run: |
-          notes="$OPEN/releases/tag/$TAG"
+          notes="$SOURCE/releases/tag/$TAG"
           issue() { gh api "repos/$GITHUB_REPOSITORY/issues" -f title="$1" -F body=@body.md --jq .html_url; }
           if [ "$RESULT" != success ]; then
             printf '%s\n' "Vyšel firmware [$TAG]($notes), ale překlad nebo testy v emulátoru neprošly. Na webu zůstává $HAVE." "" "Co se stalo: $RUN" > body.md

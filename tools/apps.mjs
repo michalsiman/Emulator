@@ -83,3 +83,4 @@ list.sort((a, b) => a.title.localeCompare(b.title));
 if (!only.length) writeFileSync(join(OUT, 'index.json'), JSON.stringify(list, null, 1) + '\n');
 for (const b of bad) console.log('NOT BUILT ' + b);
 console.log(`${list.length} apps, ${(list.reduce((s, a) => s + a.size, 0) / 1024).toFixed(0)} KB; ${bad.length} not built`);
+if (bad.length) process.exitCode = 1;
