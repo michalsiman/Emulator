@@ -93,8 +93,10 @@ def main():
                 continue
             after = list(tail)
             if insn.id.endswith('.p'):
-                b = rnd.choice((ldw, stw))
-                after.insert(0, codec.encode(b, {'d': rnd.randrange(8), 'b': rnd.randrange(8), 'n': rnd.randrange(32)}))
+                b = rnd.choice((ldw, ldw, stw))
+                # mostly a register the first one names too: who writes it last, and is it written at all?
+                mate = rnd.choice([v & 7 for v in raw.values()] or [0]) if rnd.random() < .7 else rnd.randrange(8)
+                after.insert(0, codec.encode(b, {'d': mate, 'b': rnd.randrange(8), 'n': rnd.randrange(32)}))
             blob = code + b''.join(after)
             mem = insn.id.startswith(('ld', 'st', 'rmw', 'testset')) or '.mem' in insn.id or insn.id.endswith('.p')
             pick = lambda: rnd.randrange(0x8000, 0x18000) & ~3 if mem and rnd.random() < .85 else \

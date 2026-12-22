@@ -880,11 +880,14 @@ void mem2(const Insn *o, int word, int sgn, int byreg, int acc)
 	mac(o->r, p, acc);
 }
 
-/* where the plain form of a parallel twin puts its result: a mask of registers, 0 when not known */
+#define NO_REGISTER 0x10000u
+/* where the plain form of a parallel twin puts its result: a mask of registers, NO_REGISTER for none, 0 when not known */
 static u32 dest(const Insn *o)
 {
 	switch (o->op) {
 	case I_mov_rr: return 1u << o->x;
+	case I_fcmp_rr: case I_popcnt_rr: case I_mov_sr_r:
+	case I_mov_sp_ssp: case I_mov_sp_usp: case I_mov_ssp_sp: case I_mov_usp_sp: return NO_REGISTER;
 	case I_li_zero_pair: return 3u << o->p;
 	case I_mov_pair: return 3u << o->d;
 	case I_add_rrr: case I_add_rr: case I_add_rri: case I_sub_rrr: case I_and_rr: case I_or_rr: case I_xor_rr: case I_not_rr:
