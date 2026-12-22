@@ -4,7 +4,7 @@ const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path');
 
 const root = path.join(__dirname, '..', 'web'), out = path.join(__dirname, '..', 'build');
-const TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.wasm': 'application/wasm', '.json': 'application/json' };
+const TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.wasm': 'application/wasm', '.json': 'application/json', '.svg': 'image/svg+xml' };
 const server = http.createServer((q, r) => {
   const f = path.join(root, path.normalize(q.url === '/' ? '/index.html' : q.url));
   if (!f.startsWith(root) || !fs.existsSync(f)) { r.writeHead(404); r.end(); return; }
@@ -57,11 +57,11 @@ const check = (what, ok) => { console.log((ok ? 'ok    ' : 'FAIL  ') + what); ba
     return { w: b.width, h: b.height, same: one.every((v, k) => Math.abs(v - two[k]) < 2), lit: one.some((v, k) => k % 4 < 3 && v > 200) };
   });
   check(`the screenshot is in the clipboard: ${pasted.w} x ${pasted.h}`, pasted.w === 512 && pasted.h === 512 && pasted.same && pasted.lit);
-  const seen = await p.evaluate(async () => {
+  const icons = await p.evaluate(async () => {
     const all = [...document.querySelectorAll('link[rel*=icon]')].map(l => l.href).concat(document.querySelector('meta[property="og:image"]').content.split('/').pop());
     return Promise.all(all.map(u => new Promise(r => { const i = new Image(); i.onload = () => r(i.naturalWidth); i.onerror = () => r(0); i.src = u; })));
   });
-  check(`the icons and the picture for links (${seen})`, seen.length === 3 && seen.every(Boolean) && seen[2] === 1200);
+  check(`the icons and the picture for links (${icons})`, icons.length === 3 && icons.every(Boolean) && icons[2] === 1200);
   check('the project on GitHub is in view', await p.isVisible('#github a[href="https://github.com/michalsiman/Emulator"]'));
   await p.click('#clean');
   await p.keyboard.down('ArrowDown');
