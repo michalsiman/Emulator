@@ -297,7 +297,7 @@ $('record').onclick = async () => {
     $('result').hidden = true;
     recorder = new Recorder(scene.canvas, speaker.stream());
     $('shape').disabled = true;
-    say(t('recording'));
+    say(t($('shape').value === 'display' ? 'recordinglcd' : 'recording'));
     words();
   } catch (e) { recorder = null; say(t('recfailed') + e.message); }
 };

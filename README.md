@@ -84,7 +84,7 @@ firmware, and `make apps` the mini apps: they need checkouts of Open UV-5R Mini 
 | `node tests/look_test.cjs` | the colours of the radio, half the size, the dark ground, the panel in one and two columns (needs Playwright) |
 | `node tests/guide_test.cjs` | the guide for a first visit, on a desk and a phone (needs Playwright) |
 | `node tests/lang_test.cjs` | the languages: complete, chosen by the browser, nothing wider than the panel (needs Playwright) |
-| `node tests/video_test.cjs` | recording in Chromium: the three formats, played back: picture and sound (needs Playwright) |
+| `node tests/video_test.cjs` | recording in Chromium: the four formats, played back: picture and sound (needs Playwright) |
 | `node tests/page_test.cjs` | the page in Chromium (needs Playwright) |
 
 ## Credit and licence

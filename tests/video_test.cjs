@@ -70,7 +70,7 @@ async function one(browser, url, shape, size) {
   fs.mkdirSync(out, { recursive: true });
   await new Promise(r => server.listen(0, '127.0.0.1', r));
   const browser = await chromium.launch(), url = `http://127.0.0.1:${server.address().port}/`;
-  for (const [shape, size] of [['wide', [1920, 1080]], ['tall', [1080, 1920]], ['square', [1080, 1080]]]) await one(browser, url, shape, size);
+  for (const [shape, size] of [['wide', [1920, 1080]], ['tall', [1080, 1920]], ['square', [1080, 1080]], ['display', [1024, 1024]]]) await one(browser, url, shape, size);
   await browser.close();
   server.close();
   process.exit(bad ? 1 : 0);

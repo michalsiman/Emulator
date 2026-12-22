@@ -1,7 +1,7 @@
 // The radio (radio.js) and its caption on a canvas, for a video, and the recorder.
 import { Radio, W, H } from './radio.js';
 
-export const SIZES = { wide: [1920, 1080], tall: [1080, 1920], square: [1080, 1080] };
+export const SIZES = { wide: [1920, 1080], tall: [1080, 1920], square: [1080, 1080], display: [1024, 1024] };
 const FONT = 'system-ui, "Segoe UI", sans-serif';
 
 // text into lines no wider than `most`; ctx.font is set
@@ -34,6 +34,12 @@ export class Scene {
   // s: what Radio.draw takes, with title and text. The antenna goes on above the upper edge.
   draw(s) {
     const { ctx } = this, [w, h] = SIZES[this.size], said = s.title || s.text;
+    if (this.size === 'display') {              // nothing but the display, each of its points 8 x 8
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(s.lcd, 0, 0, w, h);
+      return;
+    }
     const back = ctx.createLinearGradient(0, 0, w * 0.4, h);
     back.addColorStop(0, s.dark ? '#4a555e' : '#f3f5f6');
     back.addColorStop(1, s.dark ? '#232b31' : '#c9d1d6');
