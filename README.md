@@ -57,7 +57,7 @@ without a server (tested by `node tests/bundle_test.cjs`).
 | `web/emulator.js` | the radio for JavaScript, without a page |
 | `web/app.js`, `index.html`, `style.css` | the page |
 | `web/air.js` | the stations and packets around the radio |
-| `web/lang.js` | the page's words in 16 languages. The radio's display is the firmware's |
+| `web/lang.js` | the page's words in 21 languages. The radio's display is the firmware's |
 | `.github/workflows/firmware.yml` | looks for a new firmware release once a day, builds and tests it, and proposes it as a pull request |
 | `web/guide.js` | the guide that opens on the first visit |
 | `web/icon.svg`, `icon.png`, `card.png` | the page's icon, and the picture for a link on Facebook and elsewhere. `node tools/pictures.cjs` makes the last two |

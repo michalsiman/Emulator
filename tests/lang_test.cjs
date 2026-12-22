@@ -23,10 +23,11 @@ const check = (what, ok) => { if (!ok) console.log('FAIL  ' + what); bad += !ok;
     if (id !== 'en') check(`${id}: translated`, Object.keys(T.en).filter(k => words[k] === T.en[k]).length < 8);
   }
   check('Slovak, Portuguese, Chinese, an unknown one', best(['sk-SK']) === 'cs' && best(['pt-PT']) === 'pt-BR' && best(['zh-TW']) === 'zh' && best(['fi', 'sv']) === 'sv' && best(['fi']) === 'en');
+  check('Montenegrin, Serbian, Bosnian', best(['sr-ME']) === 'cnr' && best(['sr-Latn-ME']) === 'cnr' && best(['cnr']) === 'cnr' && best(['sr-RS']) === 'sr' && best(['sr']) === 'sr' && best(['bs']) === 'hr');
   await new Promise(r => server.listen(0, '127.0.0.1', r));
   const url = `http://127.0.0.1:${server.address().port}/`, browser = await chromium.launch();
   await Promise.all(Object.keys(T).map(async id => {
-    const c = await browser.newContext({ locale: { en: 'en-GB', cs: 'cs-CZ', zh: 'zh-CN' }[id] || id, viewport: { width: 1280, height: 800 } }), p = await c.newPage();
+    const c = await browser.newContext({ locale: { en: 'en-GB', cs: 'cs-CZ', zh: 'zh-CN', cnr: 'sr-ME' }[id] || id, viewport: { width: 1280, height: 800 } }), p = await c.newPage();
     p.on('pageerror', e => check(`${id}: ${e.message}`, false));
     await p.goto(url);
     await p.waitForFunction(() => window.emulator && window.emulator.ms > 1000, null, { timeout: 40000 });
