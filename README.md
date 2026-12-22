@@ -55,7 +55,8 @@ without a server (tested by `node tests/bundle_test.cjs`).
 | `web/emulator.js` | the radio for JavaScript, without a page |
 | `web/app.js`, `index.html`, `style.css` | the page |
 | `web/audio.js` | the speaker |
-| `web/scene.js` | the radio and the caption drawn for a video, and the recorder |
+| `web/radio.js` | how the radio looks, on the page and in videos |
+| `web/scene.js` | the picture of a video: radio and caption; the recorder |
 | `web/shelf.js` | the apps on the outside flash: list, put, remove |
 | `web/store.js` | the flash chips in the browser's storage, and the backup file |
 | `web/apps/` | the built apps and their list, made by `tools/apps.mjs` |

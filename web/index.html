@@ -10,20 +10,12 @@
 <main>
   <section id="stage">
     <div id="radio">
-      <div id="antenna"></div>
-      <div id="top"><span id="lamp" title="LAMP"></span></div>
-      <div id="body">
-        <div id="side">
-          <button id="ptta" class="ptt">PTT<br>A</button>
-          <button id="pttb" class="ptt">PTT<br>B</button>
-        </div>
-        <div id="face">
-          <div id="led"></div>
-          <div id="glass"><canvas id="lcd" width="128" height="128" role="img" aria-label="LCD"></canvas></div>
-          <div id="keys"></div>
-          <div id="brand">Open UV-5R Mini</div>
-        </div>
-      </div>
+      <canvas id="picture"></canvas>
+      <canvas id="lcd" width="128" height="128" hidden></canvas>
+      <div id="keys"></div>
+      <button id="ptta"></button>
+      <button id="pttb"></button>
+      <button id="knob"></button>
     </div>
     <div id="caption" hidden><strong></strong><span></span></div>
   </section>

@@ -53,7 +53,7 @@ const check = (what, ok) => { console.log((ok ? 'ok    ' : 'FAIL  ') + what); ba
   await key('Escape'); await key('Escape');
   await p.keyboard.down(' ');
   await p.waitForTimeout(700);
-  check('the space bar transmits, with the red LED', (await p.evaluate(() => window.emulator.transmits)) && (await p.getAttribute('#led', 'class')) === 'red');
+  check('the space bar transmits, with the red LED', (await p.evaluate(() => window.emulator.transmits)) && (await p.evaluate(() => window.emulator.lights.red)));
   await p.keyboard.up(' ');
   await p.waitForTimeout(500);
   check('and lets go', !(await p.evaluate(() => window.emulator.transmits)));
@@ -85,7 +85,7 @@ const check = (what, ok) => { console.log((ok ? 'ok    ' : 'FAIL  ') + what); ba
   await p.setInputFiles('#restoreinput', out + '/backup.bin.gz');
   await p.waitForFunction(() => document.querySelectorAll('#applist .in').length === 2);
   check('and back from the backup file', true);
-  await p.click('#power');
+  await p.click('#knob');
   await p.waitForTimeout(100);
   check('it switches off', (await p.textContent('#status')) === 'Vypnuto');
   const m = await open({ width: 390, height: 844 }, 'en-US');

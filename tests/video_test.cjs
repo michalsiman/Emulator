@@ -55,9 +55,9 @@ async function one(browser, url, shape, size) {
   await d.saveAs(`${out}/video-${shape}${path.extname(got.name)}`);
   await p.evaluate(async shape => {               // one frame of the scene as a picture, with the lights on
     const { Scene } = await import('./scene.js'), c = document.createElement('canvas');
-    const keys = [...document.querySelectorAll('#keys button')].map((b, n) => [b.textContent, n]), s = new Scene(c, keys);
+    const s = new Scene(c);
     s.resize(shape);
-    s.draw({ lcd: document.getElementById('lcd'), held: 5, ptt: 1, lights: { lamp: true, red: false, green: true }, title: document.getElementById('title').value, text: document.getElementById('text').value, showkeys: true });
+    s.draw({ lcd: document.getElementById('lcd'), held: 10, ptt: 1, lights: { lamp: true, red: false, green: true }, title: document.getElementById('title').value, text: document.getElementById('text').value, showkeys: true });
     window.picture = c.toDataURL('image/png').split(',')[1];
   }, shape);
   fs.writeFileSync(`${out}/scene-${shape}.png`, Buffer.from(await p.evaluate(() => window.picture), 'base64'));

@@ -3,6 +3,7 @@ import * as shelf from './shelf.js';
 import * as store from './store.js';
 import { Speaker } from './audio.js';
 import { Scene, Recorder } from './scene.js';
+import { Radio, KEYS, PTT, KNOB, W, H } from './radio.js';
 
 const T = {
   cs: {
@@ -38,9 +39,7 @@ const T = {
     recording: 'Recording the radio, the caption and the sound. Keep this page in view.', norecord: 'This browser cannot record video.', recfailed: 'The recording failed: ',
   },
 };
-const KEYS = [['MENU', 5, 'Enter'], ['▲', 6, 'ArrowUp'], ['▼', 7, 'ArrowDown'], ['EXIT', 8, 'Escape'],
-  ['1', 9], ['2', 10], ['3', 11], ['*', 12], ['4', 13], ['5', 14], ['6', 15], ['0', 16], ['7', 17], ['8', 18], ['9', 19], ['#', 20],
-  ['V/M', 2, 'v'], ['A/B', 3, 'a'], ['LAMP', 4, 'l'], ['=', 0]];
+const SHORT = { MENU: 'Enter', '▲': 'ArrowUp', '▼': 'ArrowDown', EXIT: 'Escape', 'V/M': 'v', 'A/B': 'a', LAMP: 'l' };     // the others: their own character
 
 const $ = id => document.getElementById(id);
 const prefs = { get: k => { try { return localStorage.getItem('emulator.' + k); } catch { return null; } },
@@ -56,27 +55,31 @@ let held = null;
 function press(code) {
   if (!emu || held !== null) return;
   held = code;
-  buttons.get(code).classList.add('down');
   emu.key(code);
 }
 function release(code) {
   if (held !== code || held === null) return;
-  buttons.get(code).classList.remove('down');
   held = null;
   emu.keyUp();
 }
-for (const [label, code, key] of KEYS) {
+function place(b, name, x, y, w, h) {
+  b.textContent = b.title = name;
+  Object.entries({ left: x, top: y, width: w, height: h }).forEach(([k, v]) => { b.style[k] = `calc(${v} * var(--u))`; });
+}
+for (const [name, code, ...at] of KEYS) {
   const b = document.createElement('button');
-  b.textContent = label;
-  if (label.length === 1 && code > 8) b.className = 'digit';
+  place(b, name, ...at);
   b.onpointerdown = e => { b.setPointerCapture(e.pointerId); press(code); };
   b.onpointerup = b.onpointercancel = () => release(code);
   b.oncontextmenu = e => e.preventDefault();
   b.onkeydown = e => { if (e.key === ' ') e.preventDefault(); };
   buttons.set(code, b);
-  byKey.set(key || label, code);
+  byKey.set(SHORT[name] || name, code);
   $('keys').append(b);
 }
+place($('ptta'), ...[PTT[0]].flatMap(([n, , ...at]) => [n, ...at]));
+place($('pttb'), ...[PTT[1]].flatMap(([n, , ...at]) => [n, ...at]));
+place($('knob'), '', ...KNOB);
 
 let ptt = 0;
 function setPtt(bit, down) {
@@ -84,7 +87,6 @@ function setPtt(bit, down) {
   if (next === ptt || !emu) return;
   ptt = next;
   emu.ptt(ptt);
-  $(bit === 1 ? 'ptta' : 'pttb').classList.toggle('down', down);
 }
 for (const [id, bit] of [['ptta', 1], ['pttb', 2]]) {
   $(id).onpointerdown = e => { $(id).setPointerCapture(e.pointerId); setPtt(bit, true); };
@@ -233,8 +235,20 @@ $('heardinput').onchange = async () => {
 /* ---- recording ---- */
 let scene = null, recorder = null;
 const say = s => { $('recnote').textContent = s; $('recnote').hidden = !s; };
-function draw() {
-  scene.draw({ lcd: $('lcd'), held, ptt, lights: emu.lights, title: $('title').value, text: $('text').value, showkeys: $('showkeys').checked });
+const looks = () => ({ lcd: $('lcd'), held, ptt, lights: emu ? emu.lights : {}, showkeys: $('showkeys').checked });
+const draw = () => scene.draw({ ...looks(), title: $('title').value, text: $('text').value });
+
+/* ---- the radio on the page: drawn when something about it changed ---- */
+const radio = new Radio(), picture = $('picture');
+let drawn = '';
+function show() {
+  const k = picture.clientHeight * devicePixelRatio / H, s = looks();
+  const now = [k, held, ptt, s.showkeys, ...Object.values(s.lights), emu && emu.state, emu && emu.x.emu_lcd_frames()].join();
+  if (now === drawn || !k) return;
+  drawn = now;
+  const w = Math.round(W * k), h = Math.round(H * k), c = picture.getContext('2d');
+  if (picture.width !== w || picture.height !== h) { picture.width = w; picture.height = h; } else c.clearRect(0, 0, w, h);
+  radio.draw(c, 0, 0, k, s);
 }
 $('record').onclick = async () => {
   if (!emu) return;
@@ -255,7 +269,7 @@ $('record').onclick = async () => {
   }
   if (!Recorder.type()) { say(t('norecord')); return; }
   try {
-    scene ??= new Scene(document.createElement('canvas'), KEYS);
+    scene ??= new Scene(document.createElement('canvas'));
     scene.resize($('shape').value);
     draw();
     $('result').hidden = true;
@@ -291,10 +305,8 @@ $('clean').onclick = clean;
 $('title').oninput = $('text').oninput = caption;
 $('battery').oninput = battery;
 $('signal').onchange = () => emu && emu.signal($('signal').checked ? 1 : 0);
-$('showkeys').onchange = () => $('radio').classList.toggle('showkeys', $('showkeys').checked);
-$('showkeys').onchange();
 $('lang').onclick = () => { lang = lang === 'cs' ? 'en' : 'cs'; prefs.set('lang', lang); words(); };
-$('power').onclick = () => { if (emu) { if (emu.state === 'on') emu.powerOff(); else emu.powerOn(); } };
+$('knob').onclick = $('power').onclick = () => { if (emu) { if (emu.state === 'on') emu.powerOff(); else emu.powerOn(); } };
 
 /* ---- the screen and the clock ---- */
 const ctx = $('lcd').getContext('2d'), image = ctx.createImageData(LCD, LCD);
@@ -307,17 +319,15 @@ function frame(now) {
     keep(false);
     emu.draw(image.data);
     ctx.putImageData(image, 0, 0);
-    const l = emu.lights;
-    $('lamp').classList.toggle('on', l.lamp);
-    $('led').className = l.red ? 'red' : l.green ? 'green' : '';
     if (recorder) { draw(); recordLabel(); }
   }
+  show();
   before = now;
   const s = error ? t('failed') + error : !emu ? t('loading') : emu.state === 'off' ? t('isoff') : emu.state === 'stopped' ? t('stopped') + emu.message
     : emu.transmits ? t('tx') : t('running');
   if ($('status').textContent !== s) $('status').textContent = s;
   const p = t(emu && emu.state === 'on' ? 'off' : 'on');
-  if ($('power').textContent !== p) $('power').textContent = p;
+  if ($('power').textContent !== p) { $('power').textContent = $('knob').title = p; $('knob').setAttribute('aria-label', p); }
   requestAnimationFrame(frame);
 }
 
