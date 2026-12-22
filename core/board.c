@@ -1,0 +1,710 @@
+/* The radio around the processor: the AC695N's registers the firmware uses, the display, the two flash chips, the keys
+ * and stand-ins for the parts that cannot be here (the BK4819's radio, Bluetooth, the UART's other end).
+ *
+ * The model follows emu/boot_chain.py and emu/uv5r_emu.py of Open UV-5R Mini (MegaTheLEGEND and contributors; MIT with
+ * the Commons Clause and a credit condition, see LICENSE.md). Functions of the firmware that drive such parts are
+ * replaced by name: the page looks their addresses up in the build's symbols and gives them to emu_hook(). */
+#include "cpu.h"
+#include <string.h>
+
+#define EXPORT __attribute__((visibility("default"), used))
+
+static u8 nor[0x100000];                        /* the internal flash as stored, encrypted */
+static u8 ext[0x200000];                        /* the external flash */
+static u32 sfr[0x20000 / 4], sfr2[0x10000 / 4]; /* 0x1E0000.., 0x100000.. */
+static u8 p33[0x10000];
+static u8 p33_seq[3];
+static int p33_n;
+static u32 lock_bit;
+
+/* what the page sees */
+static char message[256];
+static int phase;                               /* 0 the core, 1 the system */
+static int idle_looks;                          /* times the firmware asked an empty cable for bytes */
+static int looks_left = -1;
+static int restart, power_lost;
+static u32 bad_writes;
+
+/* time */
+static int timed;                               /* 0: each look at the clock is a millisecond (as boot_chain.py) */
+static u32 clock_ms, clock_part;                /* thousandths of clock_ms */
+static u64 clock_steps;
+#define STEPS_PER_MS 48000u
+#define LOOK_COST    2000u                      /* a look costs that many instructions, so waiting loops end soon */
+
+/* inputs */
+static int key_now = -1, key_hold, key_up, ptt, rx_on, battery = -1, power_off_switch;
+static u32 bk[128];
+static u32 seed = 1;
+
+/* display */
+#define LCD_N 162
+static u16 lcd[LCD_N][LCD_N];
+static int lcd_dc, lcd_cmd, lcd_args, lcd_x, lcd_y, lcd_x0, lcd_y0, lcd_x1 = LCD_N - 1, lcd_y1 = LCD_N - 1, lcd_hi = -1;
+static u8 lcd_arg[4];
+static u32 lcd_frames;
+
+/* external flash seen from SPI */
+static u8 spi_cmd[4];
+static int spi_n, spi_id;
+static u32 spi_addr;
+static int spi_reading;
+
+/* cable */
+static u8 uart_in[4096], uart_out[8192];
+static u32 uart_r, uart_w, uart_o;
+
+EXPORT u8 *emu_nor(void) { return nor; }
+EXPORT u8 *emu_ext(void) { return ext; }
+EXPORT u8 *emu_ram(void) { return ram; }
+EXPORT u16 *emu_lcd(void) { return &lcd[0][0]; }
+EXPORT u32 emu_lcd_frames(void) { return lcd_frames; }
+EXPORT char *emu_message(void) { return message; }
+
+/* ---- the internal flash and its window ---- */
+
+static void crypt32(u32 at, u8 *b)              /* 32 stored bytes at flash address `at`, both ways */
+{
+	u16 key = 0xB50F ^ (((at - APP_AT) >> 2) & 0xFFFF);
+	for (int k = 0; k < 32; k++) {
+		b[k] ^= key & 0xFF;
+		key = (key << 1) ^ (key & 0x8000 ? 0x1021 : 0);
+	}
+}
+
+static void window(u32 at, u32 n)               /* the window shows the stored bytes again */
+{
+	u32 a = at & ~31u, e = (at + n + 31) & ~31u;
+	for (; a < e; a += 32)
+		if (a >= APP_AT && a + 32 <= APP_END) {
+			memcpy(xip + (a - APP_AT), nor + a, 32);
+			crypt32(a, xip + (a - APP_AT));
+		}
+}
+
+/* ---- the display: commands and RGB565 pixels, D/C from PR1 ---- */
+
+static void lcd_byte(u8 b)
+{
+	if (!lcd_dc) {
+		lcd_cmd = b;
+		lcd_args = 0;
+		if (b == 0x2C) {
+			lcd_x = lcd_x0;
+			lcd_y = lcd_y0;
+			lcd_hi = -1;
+			lcd_frames++;
+		}
+		return;
+	}
+	if (lcd_cmd == 0x2C) {
+		if (lcd_hi < 0) {
+			lcd_hi = b;
+			return;
+		}
+		if (lcd_y >= 0 && lcd_y < LCD_N && lcd_x >= 0 && lcd_x < LCD_N)
+			lcd[lcd_y][lcd_x] = (u16)(lcd_hi << 8 | b);
+		lcd_hi = -1;
+		if (++lcd_x > lcd_x1) {
+			lcd_x = lcd_x0;
+			lcd_y++;
+		}
+		return;
+	}
+	if (lcd_args < 4)
+		lcd_arg[lcd_args] = b;
+	if (++lcd_args != 4)
+		return;
+	int p = lcd_arg[0] << 8 | lcd_arg[1], q = lcd_arg[2] << 8 | lcd_arg[3];
+	if (lcd_cmd == 0x2A) {
+		lcd_x0 = p;
+		lcd_x1 = q;
+	} else if (lcd_cmd == 0x2B) {
+		lcd_y0 = p;
+		lcd_y1 = q;
+	}
+}
+
+/* ---- registers ---- */
+
+static u32 *reg(u32 a)
+{
+	if (a - 0x1E0000 < 0x20000)
+		return &sfr[(a - 0x1E0000) >> 2];
+	if (a - 0x100000 < 0x10000)
+		return &sfr2[(a - 0x100000) >> 2];
+	return NULL;
+}
+#define SFR(a) sfr[((a) - 0x1E0000) >> 2]
+
+static int spi_target(void)                     /* 1 the external flash (PA3 low), 2 the display (PB5 low) */
+{
+	return !(SFR(0x1E5000) & 1 << 3) ? 1 : !(SFR(0x1E5040) & 1 << 5) ? 2 : 0;
+}
+
+static void spi_send(u8 b)
+{
+	int t = spi_target();
+	if (t == 2)
+		lcd_byte(b);
+	else if (t == 1) {
+		if (spi_n < 4)
+			spi_cmd[spi_n] = b;
+		spi_n++;
+		if (spi_n == 1 && b == 0x9F)
+			spi_id = 3;
+		if (spi_n == 4 && (spi_cmd[0] == 0x03 || spi_cmd[0] == 0x0B)) {
+			spi_addr = (u32)spi_cmd[1] << 16 | (u32)spi_cmd[2] << 8 | spi_cmd[3];
+			spi_reading = 1;
+		}
+	}
+}
+
+static u8 spi_receive(void)
+{
+	static const u8 id[3] = {0xC4, 0x60, 0x15};
+	if (spi_target() != 1)
+		return 0xFF;
+	if (spi_id)
+		return id[3 - spi_id--];
+	return spi_reading ? ext[spi_addr++ % sizeof ext] : 0xFF;
+}
+
+u32 io_read(u32 a, int n)
+{
+	u32 base = a & ~3u, v, *r = reg(base);
+	if (!r) {
+		return 0;
+	}
+	v = *r;
+	switch (base) {
+	case 0x101044: v = lock_bit; break;
+	case 0x1E5004: v = 0xFFFF & ~(u32)ptt; break;
+	case 0x1E5044: v = power_off_switch && power_lost ? 0xFFFF : 0xF7FF; break;    /* PB11 low: switched on */
+	case 0x1E5084: case 0x1E50C4: v = 0xFFFF; break;
+	case 0x1E3100: v |= 0x80; break;
+	case 0x1E3104: if (battery >= 0) v = battery; break;
+	case 0x1E3B00: case 0x1E3B04: v = seed = seed * 1103515245u + 12345; break;
+	default: break;
+	}
+	v = (a & 3) ? v >> 8 * (a & 3) | v << (32 - 8 * (a & 3)) : v;
+	return n == 4 ? v : v & ((1u << 8 * n) - 1);
+}
+
+static void p33_byte(u32 con)
+{
+	p33_seq[p33_n++] = SFR(0x1E3E0C) & 0xFF;
+	if (p33_n < 3)
+		return;
+	p33_n = 0;
+	u32 at = (con & 0x100 ? 0x8000 : 0) | (p33_seq[0] & 3) << 8 | p33_seq[1];
+	u8 v = p33_seq[2];
+	switch (p33_seq[0] & 0xE0) {
+	case 0x80: SFR(0x1E3E0C) = p33[at]; break;
+	case 0x20: p33[at] |= v; break;
+	case 0x40: p33[at] &= v; break;
+	default: p33[at] = v;
+	}
+	if (at == 0xA0 && v == 0x10)
+		restart = 1;
+	if (at == 0x8099)
+		lcd_dc = p33[at] >> 1 & 1;
+}
+
+void io_write(u32 a, u32 v, int n)
+{
+	u32 base = a & ~3u, *r = reg(base), sh = 8 * (a & 3), mask;
+	if (!r) {
+		if (a - FLASH_BASE >= XIP_SIZE)
+			bad_writes++;
+		return;
+	}
+	mask = n == 4 && !sh ? 0xFFFFFFFFu : (n == 4 ? 0xFFFFFFFFu : (1u << 8 * n) - 1) << sh;
+	u32 old = *r;
+	v = (old & ~mask) | (v << sh & mask);
+	*r = v;
+	if (base - 0x1E0400 < 0x100 && (base & 0xF) == 0) {     /* a timer: pending as soon as it runs */
+		if (v & 0x4000)
+			v &= ~0xC000u;
+		if (v & 3)
+			v |= 0x8000;
+		*r = v;
+		return;
+	}
+	switch (base) {
+	case 0x101044:
+		if ((v & 0xFF) == 0xE7)
+			lock_bit ^= 1;
+		*r = lock_bit;
+		break;
+	case 0x1E5000:
+		if (!(v & 8) && old & 8)
+			spi_n = spi_id = spi_reading = 0;
+		break;
+	case 0x1E5040:                                  /* PB10: the latch that keeps the radio on */
+		if (old >> 10 & 1 && !(v >> 10 & 1))
+			power_lost = 1;
+		else if (v >> 10 & 1)
+			power_lost = 0;
+		break;
+	case 0x1E1D00:
+		if (v & 0x4000)
+			*r = v & ~0xC000u;
+		break;
+	case 0x1E1D08:
+		if (SFR(0x1E1D00) & 0x1000)
+			*r = spi_receive();
+		else
+			spi_send(v & 0xFF);
+		SFR(0x1E1D00) |= 0x8000;
+		break;
+	case 0x1E1D10: {
+		u32 at = SFR(0x1E1D0C), len = v & 0xFFFF;
+		int in = SFR(0x1E1D00) & 0x1000;
+		for (u32 k = 0; k < len; k++)
+			if (in)
+				mem_write(at + k, spi_receive(), 1);
+			else
+				spi_send(mem_read(at + k, 1));
+		SFR(0x1E1D00) |= 0x8000;
+		break;
+	}
+	case 0x1E3E08:
+		if (v & 0x10) {
+			p33_byte(v);
+			v &= ~0x12u;
+		}
+		if (!(v & 1))
+			p33_n = 0;
+		*r = v;
+		break;
+	default: break;
+	}
+}
+
+/* ---- the firmware's functions that are replaced or watched ---- */
+
+#define HOOKS(X) \
+	X(NONE, "") \
+	X(DELAY_CORE, "delay")                  /* the core's waits: no time passes */ \
+	X(DELAY_MS, "SYSTEM_DelayMs") X(DELAY_US, "SYSTEM_DelayUs") \
+	X(MS, "SYSTEM_Ms") X(WAIT_UNTIL, "SYSTEM_WaitUntil") \
+	X(EXT_INIT, "EXTFLASH_Init") X(EXT_ID, "EXTFLASH_ReadId") X(EXT_READ, "EXTFLASH_Read") X(EXT_ERASE, "EXTFLASH_Erase4K") \
+	X(EXT_PROGRAM, "EXTFLASH_Program") X(EXT_STATUS, "EXTFLASH_ReadStatus") \
+	X(EXT_READ_CORE, "core:EXTFLASH_Read") \
+	X(UART_RX, "UART_Receive") X(UART_TX, "UART_Send") X(UART_START, "UART_SendStart") X(UART_PAUSE, "UART_PauseRx") \
+	X(KEYS, "KEYBOARD_Poll") \
+	X(ADV_START, "BT_LeAdvStart") X(ADV_STOP, "BT_LeAdvStop") \
+	X(BK_READ, "BK4819_ReadRegister") X(BK_WRITE, "BK4819_WriteRegister") \
+	X(SYSTEM_START, "_start") X(UPDATE_MODE, "core:UPDATE_Mode") \
+	X(FLASH_READ, "FLASH_Read") X(FLASH_ERASE, "FLASH_Erase4K") X(FLASH_PROGRAM, "FLASH_Program") X(FLASH_DROP, "FLASH_DropCache") \
+	X(RET0, "return 0") X(RET1, "return 1") X(PA_BIAS, "pa bias") X(PA_GAIN, "pa gain")
+enum {
+#define X(id, name) H_##id,
+	HOOKS(X)
+#undef X
+	H_COUNT
+};
+static const char *const kHook[H_COUNT] = {
+#define X(id, name) name,
+	HOOKS(X)
+#undef X
+};
+EXPORT int emu_hook_count(void) { return H_COUNT; }
+EXPORT const char *emu_hook_name(int k) { return k >= 0 && k < H_COUNT ? kHook[k] : ""; }
+
+static u8 hook_flash[XIP_SIZE / 2];
+static struct { u32 at; u8 hook; } hook_ram[2][16];    /* FLASH_* live in RAM: those of the core, those of the system */
+static u32 ramfunc_end[2];
+
+/* `system`: 1 for a symbol of the system, 0 for the core's */
+EXPORT int emu_hook(u32 at, int hook, int system)
+{
+	if (at >= ROM_BASE) {
+		for (int k = 0; k < 16; k++)
+			if (!hook_ram[system][k].at || hook_ram[system][k].at == at) {
+				hook_ram[system][k].at = at;
+				hook_ram[system][k].hook = hook;
+				return 1;
+			}
+		return 0;
+	}
+	if (at - FLASH_BASE >= XIP_SIZE)
+		return 0;
+	hook_flash[(at - FLASH_BASE) >> 1] = hook;
+	return 1;
+}
+
+EXPORT void emu_ramfunc_end(int system, u32 end) { ramfunc_end[system] = end; }
+
+static void ret(u32 v)
+{
+	cpu.R[0] = v;
+	cpu.pc = cpu.rets;
+}
+
+static u32 look(void)
+{
+	if (!timed)
+		return ++clock_ms;
+	u64 n = (cpu.steps - clock_steps) + LOOK_COST;
+	clock_steps = cpu.steps;
+	n = n * 1000 / STEPS_PER_MS + clock_part;
+	clock_ms += (u32)(n / 1000);
+	clock_part = (u32)(n % 1000);
+	return clock_ms;
+}
+
+static void program(u8 *chip, u32 size, u32 at, u32 from, u32 n)
+{
+	for (u32 k = 0; k < n && at + k < size; k++)
+		chip[at + k] &= mem_read(from + k, 1);
+}
+
+static int flash_ok(u32 at, u32 n)              /* the firmware's own limits: a write outside them is a fault */
+{
+	if (at >= (phase ? 0x56000u : 0xA000u) && at + n <= 0x7B000)
+		return 1;
+	bad_writes++;
+	return 0;
+}
+
+static void do_hook(int h)
+{
+	u32 *R = cpu.R;
+	switch (h) {
+	case H_DELAY_CORE: ret(R[0]); break;
+	case H_DELAY_MS:
+		if (timed)
+			clock_ms += R[0];
+		ret(0);
+		break;
+	case H_DELAY_US:
+		if (timed) {
+			clock_part += R[0] < 1000000 ? R[0] : 1000000;
+			clock_ms += clock_part / 1000;
+			clock_part %= 1000;
+		}
+		ret(R[0]);
+		break;
+	case H_MS: ret(look()); break;
+	case H_WAIT_UNTIL:
+		if (timed && (s32)(R[0] - clock_ms) > 0) {
+			clock_ms = R[0];
+			clock_part = 0;
+			clock_steps = cpu.steps;
+		}
+		ret(0);
+		break;
+	case H_EXT_INIT: case H_EXT_STATUS: case H_RET0: ret(0); break;
+	case H_RET1: ret(1); break;
+	case H_PA_BIAS: ret(R[1] & 255 ? 40 : 100); break;
+	case H_PA_GAIN: ret(0x80); break;
+	case H_EXT_ID: ret(0xC46015); break;
+	case H_EXT_READ:
+		for (u32 k = 0; k < R[2]; k++)
+			mem_write(R[1] + k, R[0] + k < sizeof ext ? ext[R[0] + k] : 0xFF, 1);
+		ret(0);
+		break;
+	case H_EXT_READ_CORE:
+		/* The core reads the waiting patch by driving pins. Until the chip select, the clock, the data line and the
+		 * display's chip select are outputs, nothing is sent and the pulled-up line reads 0xFF. */
+		for (u32 k = 0; k < R[2]; k++) {
+			int out = !(SFR(0x1E5008) & 1 << 3 || SFR(0x1E5048) & (1 << 0 | 1 << 1 | 1 << 5));
+			mem_write(R[1] + k, out && R[0] + k < sizeof ext ? ext[R[0] + k] : 0xFF, 1);
+		}
+		ret(0);
+		break;
+	case H_EXT_ERASE:
+		if (R[0] + 0x1000 <= sizeof ext)
+			memset(ext + R[0], 0xFF, 0x1000);
+		ret(0);
+		break;
+	case H_EXT_PROGRAM: program(ext, sizeof ext, R[0], R[1], R[2]); ret(0); break;
+	case H_UART_RX: {
+		u32 n = 0;
+		if (uart_r == uart_w) {
+			idle_looks++;
+			if (looks_left > 0)
+				looks_left--;
+		}
+		while (n < R[1] && uart_r != uart_w)
+			mem_write(R[0] + n++, uart_in[uart_r++ % sizeof uart_in], 1);
+		ret(n);
+		break;
+	}
+	case H_UART_TX: case H_UART_START: {
+		u32 n = R[1];
+		for (u32 k = 0; k < n && uart_o < sizeof uart_out; k++)
+			uart_out[uart_o++] = mem_read(R[0] + k, 1);
+		ret(h == H_UART_START ? n : 0);
+		break;
+	}
+	case H_UART_PAUSE: uart_r = uart_w; ret(0); break;
+	case H_KEYS:
+		if (key_now >= 0 && key_hold > 0) {
+			ret(key_now);
+			if (key_hold < 1 << 30 || key_up)
+				key_hold--;
+		} else {
+			key_now = -1;
+			ret(255);
+		}
+		break;
+	case H_ADV_START: ret(1); break;
+	case H_ADV_STOP: ret(0); break;
+	case H_BK_READ: {
+		u32 r = R[0] & 127, f = (bk[0x38] & 0xFFFF) | bk[0x39] << 16;
+		int heard = bk[0x30] && (rx_on == 1 || (u32)rx_on == f);
+		if (r == 0x0C)
+			ret(heard ? 2 : 0);
+		else if (r == 0x67)
+			ret(heard ? 180 : 60);
+		else
+			ret(bk[r]);
+		break;
+	}
+	case H_BK_WRITE:
+		bk[R[0] & 127] = R[1];
+		if (R[0] == 0x02)
+			bk[2] = 0;
+		ret(0);
+		break;
+	case H_SYSTEM_START: phase = 1; break;
+	case H_UPDATE_MODE: cpu_stop("the radio is in its update mode", cpu.pc, ""); break;
+	case H_FLASH_READ:
+		for (u32 k = 0; k < R[2]; k++)
+			mem_write(R[1] + k, R[0] + k < sizeof nor ? nor[R[0] + k] : 0xFF, 1);
+		ret(0);
+		break;
+	case H_FLASH_ERASE:
+		if (flash_ok(R[0], 0x1000)) {
+			memset(nor + R[0], 0xFF, 0x1000);
+			window(R[0], 0x1000);
+		}
+		ret(0);
+		break;
+	case H_FLASH_PROGRAM:
+		if (flash_ok(R[0], R[2])) {
+			program(nor, sizeof nor, R[0], R[1], R[2]);
+			window(R[0], R[2]);
+		}
+		ret(0);
+		break;
+	case H_FLASH_DROP: cpu_drop(R[0], R[1]); ret(0); break;
+	default: break;
+	}
+}
+
+/* ---- running ---- */
+
+void board_stopped(const char *why, u32 at, const char *what)
+{
+	char *p = message, *end = message + 120;
+	while (*why && p < end)
+		*p++ = *why++;
+	memcpy(p, " at ", 4);
+	p += 4;
+	for (int k = 28; k >= 0; k -= 4)
+		*p++ = "0123456789abcdef"[at >> k & 15];
+	*p++ = ' ';
+	end = message + sizeof message - 1;
+	while (*what && p < end)
+		*p++ = *what++;
+	*p = 0;
+}
+
+/* the mask ROM's few routines (stand-ins; there is no copy of the ROM here) */
+static void rom(void)
+{
+	u32 *R = cpu.R, k;
+	switch (cpu.pc) {
+	case 0x021127A8: case 0x021127AC: {             /* memcpy, memmove */
+		if (R[0] <= R[1])
+			for (k = 0; k < R[2]; k++)
+				mem_write(R[0] + k, mem_read(R[1] + k, 1), 1);
+		else
+			for (k = R[2]; k--;)
+				mem_write(R[0] + k, mem_read(R[1] + k, 1), 1);
+		break;
+	}
+	case 0x021127B4:                                /* memset */
+		for (k = 0; k < R[2]; k++)
+			mem_write(R[0] + k, R[1], 1);
+		break;
+	case 0x021127B0: {                              /* memcmp */
+		u32 v = 0;
+		for (k = 0; k < R[2] && !v; k++) {
+			int d = (int)mem_read(R[0] + k, 1) - (int)mem_read(R[1] + k, 1);
+			v = d > 0 ? 1 : d < 0 ? 0xFFFFFFFFu : 0;
+		}
+		R[0] = v;
+		break;
+	}
+	default:
+		cpu_stop("a routine of the mask ROM that is not here", cpu.pc, "");
+		return;
+	}
+	cpu.pc = cpu.rets;
+	cpu.steps++;
+}
+
+static void one(void)
+{
+	u32 pc = cpu.pc;
+	if (pc >= ROM_BASE) {
+		for (int k = 0; k < 16 && hook_ram[phase][k].at; k++)
+			if (hook_ram[phase][k].at == pc) {
+				do_hook(hook_ram[phase][k].hook);
+				return;
+			}
+		if (pc < ramfunc_end[phase])
+			cpu_step();
+		else
+			rom();
+		return;
+	}
+	if (pc - FLASH_BASE < XIP_SIZE && hook_flash[(pc - FLASH_BASE) >> 1]) {
+		do_hook(hook_flash[(pc - FLASH_BASE) >> 1]);
+		if (cpu_stopped)
+			return;
+	}
+	cpu_step();                                     /* after a replaced function: the instruction it returns to */
+}
+
+/* Runs until the clock reaches `ms`, `steps` instructions have run, the firmware restarts the chip or something stops
+ * it. 0: time reached, 1: steps used up, 2: restart asked for, 3: stopped (emu_message), 4: the latch let go. */
+EXPORT int emu_run(u32 ms, u32 steps)
+{
+	u64 end = cpu.steps + steps;
+	while (!cpu_stopped) {
+		if ((s32)(clock_ms - ms) >= 0)
+			return 0;
+		if (cpu.steps >= end)
+			return 1;
+		if (restart)
+			return 2;
+		if (power_lost)
+			return 4;
+		one();
+	}
+	return 3;
+}
+
+/* for the tests: until the empty cable has been asked `looks` more times, or `steps` more instructions */
+EXPORT int emu_run_looks(int looks, u32 steps)
+{
+	u64 end = cpu.steps + steps;
+	looks_left = looks;
+	while (!cpu_stopped && looks_left && cpu.steps < end)
+		one();
+	return looks_left;
+}
+
+EXPORT u32 emu_hash(int n, int every, u32 *out)  /* for the tests: a check of the state every `every` instructions */
+{
+	int k = 0;
+	u64 next = cpu.steps;
+	while (k < n && !cpu_stopped) {
+		if (cpu.steps >= next) {
+			u32 h = 2166136261u;
+			for (int r = 0; r < 16; r++)
+				h = (h ^ cpu.R[r]) * 16777619u;
+			h = (h ^ cpu.flags) * 16777619u;
+			h = (h ^ cpu.sp) * 16777619u;
+			h = (h ^ cpu.pc) * 16777619u;
+			out[2 * k] = (u32)cpu.steps;
+			out[2 * k++ + 1] = h;
+			next = cpu.steps + every;
+		}
+		one();
+	}
+	return k;
+}
+
+EXPORT void emu_state(u32 *out)
+{
+	memcpy(out, cpu.R, 64);
+	out[16] = cpu.flags;
+	out[17] = cpu.sp;
+	out[18] = cpu.pc;
+	out[19] = cpu.rets;
+	out[20] = (u32)cpu.steps;
+	out[21] = clock_ms;
+	out[22] = bad_writes;
+	out[23] = phase;
+}
+
+/* A new image: `n` bytes at emu_nor() + APP_AT + 0x100 as built, not encrypted. The rest of the app area is erased. */
+EXPORT void emu_install(u32 n)
+{
+	u32 len = (0x100 + n + 31) & ~31u;
+	memset(nor, 0xFF, APP_AT + 0x100);
+	memset(nor + APP_AT + 0x100 + n, 0xFF, sizeof nor - APP_AT - 0x100 - n);
+	for (u32 k = 0; k < len; k += 32)
+		crypt32(APP_AT + k, nor + APP_AT + k);
+}
+
+/* Power on. What is in the two flash chips stays. */
+EXPORT void emu_power_on(int real_time)
+{
+	memset(ram, 0, sizeof ram);
+	memset(ram2, 0, sizeof ram2);
+	memset(sfr, 0, sizeof sfr);
+	memset(sfr2, 0, sizeof sfr2);
+	memset(p33, 0, sizeof p33);
+	memset(bk, 0, sizeof bk);
+	memset(lcd, 0, sizeof lcd);
+	SFR(0x1E5008) = SFR(0x1E5048) = 0xFFFFFFFF;     /* the ports are inputs at reset */
+	window(APP_AT, APP_END - APP_AT);
+	p33_n = 0;
+	lock_bit = 0;
+	phase = restart = power_lost = 0;
+	idle_looks = 0;
+	timed = real_time;
+	clock_ms = clock_part = 0;
+	clock_steps = 0;
+	key_now = -1;
+	uart_r = uart_w = uart_o = 0;
+	message[0] = 0;
+	lcd_dc = lcd_cmd = lcd_args = 0;
+	lcd_hi = -1;
+	bad_writes = 0;
+	cpu_reset();
+}
+
+/* ---- the page's side ---- */
+
+EXPORT void emu_key(int k, int looks)           /* held for that many looks of the keyboard; 0: until emu_key_up */
+{
+	key_now = k;
+	key_hold = looks ? looks : 1 << 30;
+	key_up = 0;
+}
+
+EXPORT void emu_key_up(int least)               /* let go, but not before `least` looks since it was pressed */
+{
+	if (key_now < 0 || key_hold < 1 << 29)
+		return;
+	key_hold = least;
+	key_up = 1;
+}
+
+EXPORT void emu_ptt(int mask) { ptt = (mask & 1 ? 0x10 : 0) | (mask & 2 ? 0x1000 : 0); }
+EXPORT void emu_signal(int f) { rx_on = f; }    /* 0 none, 1 on every frequency, else only on f (10 Hz) */
+EXPORT void emu_battery(int adc) { battery = adc; }     /* the converter's result, 10.875 mV a step; -1 not set */
+EXPORT u32 emu_clock(void) { return clock_ms; }
+EXPORT u32 emu_bk(int r) { return bk[r & 127]; }
+EXPORT u32 emu_port_b(void) { return SFR(0x1E5040); }   /* PB6 lamp, PB7 backlight, PB9 green LED */
+EXPORT u32 emu_port_r(void) { return p33[0x8099]; }     /* PR0 red LED */
+EXPORT u32 emu_steps(void) { return (u32)cpu.steps; }
+EXPORT int emu_looks(void) { return idle_looks; }
+
+EXPORT void emu_uart_put(int b)
+{
+	if (uart_w - uart_r < sizeof uart_in)
+		uart_in[uart_w++ % sizeof uart_in] = b;
+}
+
+EXPORT u8 *emu_uart_out(void) { return uart_out; }
+EXPORT u32 emu_uart_take(void) { u32 n = uart_o; uart_o = 0; return n; }

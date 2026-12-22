@@ -1,0 +1,32 @@
+# make             the emulator's core as WebAssembly (needs clang and wasm-ld)
+# make firmware    Open UV-5R Mini built and packed into web/fw (needs OPEN and TOOLCHAIN)
+# make check       the tests that need no radio firmware; make check-boot: the one that does
+# make serve       the page on http://localhost:8080
+ISA       ?= ../pi32v2-isa
+OPEN      ?= ../Open-UV5R-Mini
+TOOLCHAIN ?= ../pi32v2-llvm/bin
+CLANG     ?= clang
+SRC = core/cpu.c core/board.c
+HDR = core/cpu.h core/isa_gen.h core/wasm/string.h core/wasm/math.h
+
+all: web/emu.wasm
+
+web/emu.wasm: $(SRC) $(HDR) Makefile
+	$(CLANG) --target=wasm32 -O2 -mbulk-memory -ffreestanding -fvisibility=hidden -nostdlib -Icore/wasm -Icore \
+		-Wl,--no-entry -Wl,--export-dynamic -Wl,-z,stack-size=65536 -Wl,--strip-all $(SRC) -o $@
+
+firmware:
+	$(MAKE) -C $(OPEN) TOOLCHAIN=$(abspath $(TOOLCHAIN)) BUILD=build/fw
+	python3 tools/pack.py --build $(OPEN)/build/fw --nm $(TOOLCHAIN)/llvm-nm --commit $$(git -C $(OPEN) rev-parse --short HEAD) -o web/fw
+
+check:
+	python3 tools/gen_isa.py --isa $(ISA) --check
+	python3 tests/insn_test.py --isa $(ISA) --n 12
+
+check-boot:
+	python3 tests/boot_test.py --isa $(ISA) --open $(OPEN) --nm $(TOOLCHAIN)/llvm-nm --looks 60 --keys 5:8,40:6
+
+serve: web/emu.wasm
+	python3 -m http.server -d web 8080
+
+.PHONY: all firmware check check-boot serve

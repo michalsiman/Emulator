@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Emulator: Open UV-5R Mini</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <section id="stage">
+    <div id="radio">
+      <div id="antenna"></div>
+      <div id="top"><span id="lamp" title="LAMP"></span></div>
+      <div id="body">
+        <div id="side">
+          <button id="ptta" class="ptt">PTT<br>A</button>
+          <button id="pttb" class="ptt">PTT<br>B</button>
+        </div>
+        <div id="face">
+          <div id="led"></div>
+          <div id="glass"><canvas id="lcd" width="128" height="128" role="img" aria-label="LCD"></canvas></div>
+          <div id="keys"></div>
+          <div id="brand">Open UV-5R Mini</div>
+        </div>
+      </div>
+    </div>
+    <div id="caption" hidden><strong></strong><span></span></div>
+  </section>
+
+  <aside id="panel">
+    <h1>Emulator</h1>
+    <p id="status" role="status"></p>
+
+    <div class="row">
+      <button id="power" class="wide"></button>
+      <button id="clean" class="wide"></button>
+    </div>
+
+    <fieldset>
+      <legend data-t="air"></legend>
+      <label class="check"><input type="checkbox" id="signal"> <span data-t="signal"></span></label>
+      <label><span data-t="battery"></span> <output id="volts"></output>
+        <input type="range" id="battery" min="6" max="8.4" step="0.1" value="8.1"></label>
+    </fieldset>
+
+    <fieldset>
+      <legend data-t="captions"></legend>
+      <label><span data-t="title"></span> <input id="title" maxlength="60" autocomplete="off"></label>
+      <label><span data-t="text"></span> <textarea id="text" rows="3" maxlength="240"></textarea></label>
+      <label class="check"><input type="checkbox" id="showkeys" checked> <span data-t="showkeys"></span></label>
+    </fieldset>
+
+    <details>
+      <summary data-t="keyboard"></summary>
+      <p data-t="keyhelp"></p>
+    </details>
+    <details>
+      <summary data-t="about"></summary>
+      <p data-t="limits"></p>
+      <p><span data-t="credit"></span>
+        <a href="https://github.com/MegaTheLEGEND/Open-UV5R-Mini">Open UV-5R Mini</a>,
+        <a href="https://github.com/jvitkauskas/pi32v2-isa">pi32v2-isa</a>. <span id="version"></span></p>
+    </details>
+    <button id="lang"></button>
+  </aside>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>

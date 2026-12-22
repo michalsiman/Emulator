@@ -1,0 +1,61 @@
+#!/usr/bin/env python3
+"""Packs a build of Open UV-5R Mini for the emulator: firmware.bin and a small JSON with the addresses of the functions
+the emulator replaces (from the build's symbols).
+
+    python3 tools/pack.py --build ../Open-UV5R-Mini/build/fw --nm <pi32v2-llvm>/bin/llvm-nm --name main --commit SHA -o web/fw
+"""
+import argparse
+import json
+import os
+import shutil
+import subprocess
+
+CORE = {'SYSTEM_DelayMs': 'delay', 'SYSTEM_DelayUs': 'delay', 'delay': 'delay', 'delay_us': 'delay', 'udelay': 'delay',
+        'EXTFLASH_Read': 'core:EXTFLASH_Read', 'UPDATE_Mode': 'core:UPDATE_Mode'}
+FLASH = ('FLASH_Read', 'FLASH_Erase4K', 'FLASH_Program', 'FLASH_DropCache')
+SYSTEM = ('SYSTEM_DelayMs', 'SYSTEM_DelayUs', 'SYSTEM_Ms', 'SYSTEM_WaitUntil', 'EXTFLASH_Init', 'EXTFLASH_ReadId', 'EXTFLASH_Read',
+          'EXTFLASH_Erase4K', 'EXTFLASH_Program', 'EXTFLASH_ReadStatus', 'UART_Receive', 'UART_Send', 'UART_SendStart',
+          'UART_PauseRx', 'KEYBOARD_Poll', 'BT_LeAdvStart', 'BT_LeAdvStop', 'BK4819_ReadRegister', 'BK4819_WriteRegister', '_start')
+# Bluetooth has nothing behind it: it goes on and off, finds nobody and nobody finds it.
+BT = {'BT_Init': 'return 0', 'BT_Raw': 'return 1', 'BTLE_IsOn': 'return 0', 'BT_LeScanStart': 'return 1', 'BT_LeScanStop': 'return 0',
+      'BT_LePoll': 'return 0', 'BTLE_Tick': 'return 0'}
+# As boot_chain.py --calib: a made-up calibration, so that the firmware transmits. No radio's data is here.
+CALIB = {'CALIB_Present': 'return 1', 'CALIB_PaBias': 'pa bias', 'CALIB_PaGain': 'pa gain'}
+
+
+def symbols(nm, elf):
+    out = subprocess.run([nm, elf], capture_output=True, text=True, check=True).stdout
+    return {p[2]: int(p[0], 16) for p in map(str.split, out.splitlines()) if len(p) == 3}
+
+
+def pack(nm, build, name='', commit=''):
+    core, system = symbols(nm, os.path.join(build, 'core', 'core.elf')), symbols(nm, os.path.join(build, 'firmware.elf'))
+    hooks = [[core[n], h, 0] for n, h in CORE.items() if n in core]
+    hooks += [[core[n], n, 0] for n in FLASH if n in core] + [[system[n], n, 1] for n in FLASH if n in system]
+    hooks += [[system[n], n, 1] for n in SYSTEM if n in system]
+    hooks += [[system[n], 'delay', 1] for n in ('delay', 'delay_us', 'udelay') if n in system]      # JieLi's libraries' own
+    missing = [n for n in SYSTEM if n not in system and n != 'UART_PauseRx']
+    if missing:
+        raise SystemExit('not in this build: ' + ', '.join(missing))
+    extra = [[system[n], h, 1] for n, h in {**BT, **CALIB}.items() if n in system]
+    return {'name': name, 'commit': commit, 'hooks': hooks, 'page': extra,
+            'ramfuncEnd': [core['__ramfunc_end'], system['__ramfunc_end']]}
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--build', required=True)
+    ap.add_argument('--nm', required=True)
+    ap.add_argument('--name', default='')
+    ap.add_argument('--commit', default='')
+    ap.add_argument('-o', required=True)
+    a = ap.parse_args()
+    os.makedirs(a.o, exist_ok=True)
+    p = pack(a.nm, a.build, a.name, a.commit)
+    json.dump(p, open(os.path.join(a.o, 'firmware.json'), 'w'), indent=0)
+    shutil.copy(os.path.join(a.build, 'firmware.bin'), os.path.join(a.o, 'firmware.bin'))
+    print('%d functions replaced' % (len(p['hooks']) + len(p['page'])))
+
+
+if __name__ == '__main__':
+    main()
