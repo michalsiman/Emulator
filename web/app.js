@@ -1,6 +1,8 @@
 import { Emulator, LCD } from './emulator.js';
 import * as shelf from './shelf.js';
 import * as store from './store.js';
+import { Speaker } from './audio.js';
+import { Scene, Recorder } from './scene.js';
 
 const T = {
   cs: {
@@ -15,6 +17,9 @@ const T = {
     'not-an-app': 'Tohle není přeložená mini aplikace.', 'not-for-shelf': 'Tahle aplikace není přeložená pro externí paměť rádia.', 'no-room': 'V paměti rádia už není místo. Nejdřív nějakou aplikaci odeberte.', 'too-many': 'Rádio už má 64 aplikací, víc jich neumí.',
     memory: 'Paměť rádia', kept: 'Nastavení, kanály a aplikace zůstávají uložené v tomto prohlížeči.', notkept: 'Tento prohlížeč ukládání nedovolil. Po zavření stránky se vše zapomene, zálohujte do souboru.',
     backup: 'Zálohovat', restore: 'Obnovit', wipe: 'Smazat vše', sure: 'Smazat nastavení, kanály a aplikace emulovaného rádia?', 'not-a-backup': 'Tohle není záloha paměti rádia (2 MB).',
+    soundon: 'Zvuk zapnutý', soundoff: 'Zvuk vypnutý', heard: 'Co je v signálu slyšet', heardmorse: 'Morseovka VVV TEST', heardquiet: 'Tichá nosná', heardfile: 'Zvukový soubor…', badsound: 'Tenhle zvukový soubor prohlížeč neumí přehrát.',
+    video: 'Nahrávání videa', shape: 'Formát', wide: 'Na šířku 1920 × 1080', tall: 'Na výšku 1080 × 1920', square: 'Čtverec 1080 × 1080', record: 'Nahrávat', stop: 'Zastavit', saveas: 'Stáhnout video',
+    recording: 'Nahrává se rádio, titulek a zvuk. Nechte tuto stránku viditelnou.', norecord: 'Tento prohlížeč nahrávat video neumí.', recfailed: 'Nahrávání se nepovedlo: ',
   },
   en: {
     on: 'Switch on', off: 'Switch off', clean: 'Clean shot', air: 'Around the radio', signal: 'Signal on the air', battery: 'Battery',
@@ -28,6 +33,9 @@ const T = {
     'not-an-app': 'This is not a built mini app.', 'not-for-shelf': 'This app was not built for the outside flash of the radio.', 'no-room': 'No room left in the radio. Remove an app first.', 'too-many': 'The radio has 64 apps already and takes no more.',
     memory: 'Memory of the radio', kept: 'Settings, channels and apps stay in this browser.', notkept: 'This browser did not allow storing. All is forgotten when the page is closed: make a backup file.',
     backup: 'Back up', restore: 'Restore', wipe: 'Erase all', sure: 'Erase the settings, channels and apps of the emulated radio?', 'not-a-backup': 'This is not a backup of the radio\'s memory (2 MB).',
+    soundon: 'Sound on', soundoff: 'Sound off', heard: 'What the signal carries', heardmorse: 'Morse code VVV TEST', heardquiet: 'A quiet carrier', heardfile: 'A sound file…', badsound: 'The browser cannot play this sound file.',
+    video: 'Record a video', shape: 'Format', wide: 'Wide 1920 × 1080', tall: 'Tall 1080 × 1920', square: 'Square 1080 × 1080', record: 'Record', stop: 'Stop', saveas: 'Download the video',
+    recording: 'Recording the radio, the caption and the sound. Keep this page in view.', norecord: 'This browser cannot record video.', recfailed: 'The recording failed: ',
   },
 };
 const KEYS = [['MENU', 5, 'Enter'], ['▲', 6, 'ArrowUp'], ['▼', 7, 'ArrowDown'], ['EXIT', 8, 'Escape'],
@@ -84,7 +92,7 @@ for (const [id, bit] of [['ptta', 1], ['pttb', 2]]) {
   $(id).oncontextmenu = e => e.preventDefault();
 }
 
-const typing = e => e.target.matches('input:not([type=checkbox], [type=range]), textarea');
+const typing = e => e.target.matches('input:not([type=checkbox], [type=range]), textarea, select, video');
 const down = new Map();                         // physical key -> the radio's key, so letting go matches
 document.addEventListener('keydown', e => {
   if (typing(e) || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -205,12 +213,74 @@ $('restoreinput').onchange = async () => {
 };
 $('wipe').onclick = () => { if (emu && confirm(t('sure'))) replace(null); };
 
+/* ---- sound ---- */
+const speaker = new Speaker();
+speaker.mute(prefs.get('sound') === 'off');
+for (const e of ['pointerdown', 'keydown']) document.addEventListener(e, () => speaker.wake(), true);
+$('sound').onclick = () => { speaker.mute(speaker.on); prefs.set('sound', speaker.on ? 'on' : 'off'); words(); };
+let heard = 'morse';
+$('heard').onchange = () => {
+  if ($('heard').value === 'file') { $('heardinput').click(); if (!speaker.sound) { $('heard').value = heard; return; } }
+  speaker.use(heard = $('heard').value);
+};
+$('heardinput').onchange = async () => {
+  const f = $('heardinput').files[0];
+  $('heardinput').value = '';
+  if (!f) return;
+  try { await speaker.file(await f.arrayBuffer()); $('heard').value = heard = 'file'; } catch { alert(t('badsound')); }
+};
+
+/* ---- recording ---- */
+let scene = null, recorder = null;
+const say = s => { $('recnote').textContent = s; $('recnote').hidden = !s; };
+function draw() {
+  scene.draw({ lcd: $('lcd'), held, ptt, lights: emu.lights, title: $('title').value, text: $('text').value, showkeys: $('showkeys').checked });
+}
+$('record').onclick = async () => {
+  if (!emu) return;
+  if (recorder) {
+    const r = recorder;
+    recorder = null;
+    $('shape').disabled = false;
+    say('');
+    words();
+    try {
+      const video = await r.stop();
+      if ($('player').src) URL.revokeObjectURL($('player').src);
+      $('player').src = $('save').href = URL.createObjectURL(video);
+      $('save').download = `uv5r-mini-${new Date().toISOString().slice(0, 16).replace(/[T:]/g, '-')}.${video.type.includes('mp4') ? 'mp4' : 'webm'}`;
+      $('result').hidden = false;
+    } catch (e) { say(t('recfailed') + e.message); }
+    return;
+  }
+  if (!Recorder.type()) { say(t('norecord')); return; }
+  try {
+    scene ??= new Scene(document.createElement('canvas'), KEYS);
+    scene.resize($('shape').value);
+    draw();
+    $('result').hidden = true;
+    recorder = new Recorder(scene.canvas, speaker.stream());
+    $('shape').disabled = true;
+    say(t('recording'));
+    words();
+  } catch (e) { recorder = null; say(t('recfailed') + e.message); }
+};
+function recordLabel() {
+  const s = recorder ? `${t('stop')} ${Math.floor(recorder.seconds / 60)}:${String(recorder.seconds % 60).padStart(2, '0')}` : t('record');
+  if ($('record').textContent !== s) $('record').textContent = s;
+  $('record').classList.toggle('on', !!recorder);
+}
+
 function words() {
   document.documentElement.lang = lang;
   for (const e of document.querySelectorAll('[data-t]')) e.textContent = t(e.dataset.t);
   $('clean').textContent = t('clean');
   $('lang').textContent = t('lang');
   $('version').textContent = emu ? `${t('firmware')} ${emu.pack.commit}.` : '';
+  $('sound').textContent = t(speaker.on ? 'soundon' : 'soundoff');
+  $('sound').setAttribute('aria-pressed', speaker.on);
+  $('save').textContent = t('saveas');
+  recordLabel();
   $('find').placeholder = t('find');
   $('find').setAttribute('aria-label', t('find'));
   $('memorytext').textContent = t(stored ? 'kept' : 'notkept');
@@ -231,13 +301,16 @@ const ctx = $('lcd').getContext('2d'), image = ctx.createImageData(LCD, LCD);
 let before = 0;
 function frame(now) {
   if (emu) {
+    emu.tones();                                // those of a fast run (opening an app) are not played
     emu.run(Math.min(now - before, 100));       // after a pause the radio goes on from where it was
+    speaker.play(emu.ears, emu.tones());
     keep(false);
     emu.draw(image.data);
     ctx.putImageData(image, 0, 0);
     const l = emu.lights;
     $('lamp').classList.toggle('on', l.lamp);
     $('led').className = l.red ? 'red' : l.green ? 'green' : '';
+    if (recorder) { draw(); recordLabel(); }
   }
   before = now;
   const s = error ? t('failed') + error : !emu ? t('loading') : emu.state === 'off' ? t('isoff') : emu.state === 'stopped' ? t('stopped') + emu.message

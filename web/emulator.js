@@ -175,7 +175,7 @@ export class Emulator {
   key(code) { this.x.emu_key(code, 0); }
   keyUp() { this.x.emu_key_up(6); }             // the firmware must see it a few times before it counts
   ptt(mask) { this.x.emu_ptt(mask); }           // 1: PTT-A, 2: PTT-B
-  signal(f) { this.x.emu_signal(f); }           // 0: none, 1: on every frequency, else in 10 Hz
+  signal(f) { this.air = f; this.x.emu_signal(f); }           // 0: none, 1: on every frequency, else in 10 Hz
   battery(volts) { this.x.emu_battery(Math.round(volts / 0.010875)); }
 
   get lights() {
@@ -184,6 +184,19 @@ export class Emulator {
   }
 
   get transmits() { return this.state === 'on' && !!(this.x.emu_bk(0x30) & 2); }
+
+  // The speaker: open (its amplifier is on and the receiver is heard), how loud (0 to 1), and whether there is a signal
+  get ears() {
+    const { x } = this, f = x.emu_bk(0x38) & 0xFFFF | x.emu_bk(0x39) << 16;
+    return { open: this.state === 'on' && !this.transmits && !!(x.emu_port_b() & 1 << 8) && !!(x.emu_bk(0x47) >> 8 & 15),
+      volume: (x.emu_bk(0x48) >> 4 & 63) / 63, signal: this.air === 1 || !!this.air && this.air === f };
+  }
+
+  // The tones begun since the last time: {at (ms from now, below 0: ago), hz, hz2, ms}; one ends the one before it
+  tones() {
+    const n = this.x.emu_tones_take(), v = new Uint32Array(this.x.memory.buffer, this.x.emu_tones(), 4 * n), now = this.ms;
+    return Array.from({ length: n }, (_, k) => ({ at: v[4 * k] - now, hz: v[4 * k + 1], hz2: v[4 * k + 2], ms: v[4 * k + 3] }));
+  }
 
   // The picture into an RGBA array of 128 x 128
   draw(rgba) {

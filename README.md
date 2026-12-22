@@ -29,8 +29,8 @@ without a server (tested by `node tests/bundle_test.cjs`).
 | 1 | processor, start-up, display, keys, PTT, captions and the clean shot | works |
 | 2 | both flash chips kept in the browser: settings, channels, apps; a backup file | works |
 | 3 | installing and running mini apps | works: the 59 of [UV-5R-Mini-Apps](https://github.com/michalsiman/UV-5R-Mini-Apps) are in the page, others from a built `.bin`. Building from source in the page: to do |
-| 4 | recording a video in the page | to do |
-| 5 | sound | to do |
+| 4 | recording a video in the page: radio, caption and sound; wide, tall or square | works. mp4 where the browser can make it, else webm |
+| 5 | sound | works: the radio's beeps and tones, receiver noise, and a signal with Morse code or a sound file. To do: FM radio, decoded voice, the sound of what is transmitted |
 | 6 | a simulated BK4819: signal strength on chosen frequencies, DTMF, packets | to do. Now there is one strong signal, on or off |
 
 ## What it is not
@@ -54,6 +54,8 @@ without a server (tested by `node tests/bundle_test.cjs`).
 | `core/board.c` | registers, display, flash chips, and the replaced functions |
 | `web/emulator.js` | the radio for JavaScript, without a page |
 | `web/app.js`, `index.html`, `style.css` | the page |
+| `web/audio.js` | the speaker |
+| `web/scene.js` | the radio and the caption drawn for a video, and the recorder |
 | `web/shelf.js` | the apps on the outside flash: list, put, remove |
 | `web/store.js` | the flash chips in the browser's storage, and the backup file |
 | `web/apps/` | the built apps and their list, made by `tools/apps.mjs` |
@@ -70,6 +72,7 @@ firmware, and `make apps` the mini apps: they need checkouts of Open UV-5R Mini 
 | `make check-boot` | a whole start of the firmware against the Python emulator of Open UV-5R Mini: registers, flags and pc after each instruction, then the picture on the display |
 | `node tests/web_test.mjs` | the WebAssembly build: start, keys, menu, receiving, transmitting, kept settings, apps in and out |
 | `node tests/apps_test.mjs` | each app of `web/apps/`: opens from the menu, takes keys, closes |
+| `node tests/video_test.cjs` | recording in Chromium: the three formats, played back: picture and sound (needs Playwright) |
 | `node tests/page_test.cjs` | the page in Chromium (needs Playwright) |
 
 ## Credit and licence

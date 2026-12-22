@@ -22,6 +22,7 @@ BT = {'BT_Init': 'bt init', 'BT_Raw': 'bt raw', 'BTLE_IsOn': 'bt is on', 'BT_LeS
 # As boot_chain.py --calib: a made-up calibration, so that the firmware transmits. No radio's data is here.
 CALIB = {'CALIB_Present': 'return 1', 'CALIB_PaBias': 'pa bias', 'CALIB_PaGain': 'pa gain',
          'CALIB_Byte': 'calib byte'}
+SOUND = {n: n for n in ('FMRX_Beep', 'FMRX_Tone2', 'FMRX_BeepCancel')}
 TIME = {'SYSTEM_Raw': 'raw clock'}
 
 
@@ -39,7 +40,7 @@ def pack(nm, build, name='', commit=''):
     missing = [n for n in SYSTEM if n not in system and n != 'UART_PauseRx']
     if missing:
         raise SystemExit('not in this build: ' + ', '.join(missing))
-    extra = [[system[n], h, 1] for n, h in {**BT, **CALIB, **TIME}.items() if n in system]
+    extra = [[system[n], h, 1] for n, h in {**BT, **CALIB, **TIME, **SOUND}.items() if n in system]
     return {'name': name, 'commit': commit, 'hooks': hooks, 'page': extra,
             'ramfuncEnd': [core['__ramfunc_end'], system['__ramfunc_end']]}
 

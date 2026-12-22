@@ -39,6 +39,20 @@ static int key_now = -1, key_hold, key_up, ptt, rx_on, battery = -1, power_off_s
 static u32 bk[128];
 static u32 seed = 1;
 
+/* what the processor's own sound output plays: a tone replaces the one before it */
+static struct { u32 at, hz, hz2, ms; } tone[64];
+static u32 tones;
+
+static void play(u32 hz, u32 hz2, u32 ms)
+{
+	if (tones < 64) {
+		tone[tones].at = clock_ms;
+		tone[tones].hz = hz & 0xFFFF;
+		tone[tones].hz2 = hz2 & 0xFFFF;
+		tone[tones++].ms = ms & 0xFFFF;
+	}
+}
+
 /* display */
 #define LCD_N 162
 static u16 lcd[LCD_N][LCD_N];
@@ -367,7 +381,8 @@ void io_write(u32 a, u32 v, int n)
 	X(SYSTEM_START, "_start") X(UPDATE_MODE, "core:UPDATE_Mode") \
 	X(FLASH_READ, "FLASH_Read") X(FLASH_ERASE, "FLASH_Erase4K") X(FLASH_PROGRAM, "FLASH_Program") X(FLASH_DROP, "FLASH_DropCache") \
 	X(RET0, "return 0") X(RET1, "return 1") X(PA_BIAS, "pa bias") X(PA_GAIN, "pa gain") X(CALIB_BYTE, "calib byte") \
-	X(BT_INIT, "bt init") X(BT_RAW, "bt raw") X(BT_IS_ON, "bt is on") X(RAW, "raw clock")
+	X(BT_INIT, "bt init") X(BT_RAW, "bt raw") X(BT_IS_ON, "bt is on") X(RAW, "raw clock") \
+	X(BEEP, "FMRX_Beep") X(TONE2, "FMRX_Tone2") X(BEEP_END, "FMRX_BeepCancel")
 enum {
 #define X(id, name) H_##id,
 	HOOKS(X)
@@ -476,6 +491,9 @@ static void do_hook(int h)
 		ret(o >= 0x200 && o < 0x206 ? level[o - 0x200] : 0xFF);
 		break;
 	}
+	case H_BEEP: play(R[0], 0, R[1]); ret(1); break;
+	case H_TONE2: play(R[0], R[1], R[2]); ret(1); break;
+	case H_BEEP_END: play(0, 0, 0); ret(0); break;
 	case H_BT_INIT: bt_on = !!R[0]; ret(0); break;
 	case H_BT_RAW: bt_on = !!R[0]; ret(1); break;
 	case H_BT_IS_ON: ret(bt_on); break;
@@ -753,6 +771,7 @@ EXPORT void emu_power_on(int real_time)
 	lcd_hi = -1;
 	bad_writes = 0;
 	bt_on = 0;
+	tones = 0;
 	cpu_reset();
 }
 
@@ -776,6 +795,8 @@ EXPORT void emu_key_up(int least)               /* let go, but not before `least
 EXPORT void emu_ptt(int mask) { ptt = (mask & 1 ? 0x10 : 0) | (mask & 2 ? 0x1000 : 0); }
 EXPORT void emu_signal(int f) { rx_on = f; }    /* 0 none, 1 on every frequency, else only on f (10 Hz) */
 EXPORT void emu_battery(int adc) { battery = adc; }     /* the converter's result, 10.875 mV a step; -1 not set */
+EXPORT const void *emu_tones(void) { return tone; }
+EXPORT u32 emu_tones_take(void) { u32 n = tones; tones = 0; return n; }
 EXPORT u32 emu_nor_writes(void) { return nor_writes; }
 EXPORT u32 emu_ext_writes(void) { return ext_writes; }
 EXPORT u32 emu_bad_writes(void) { return bad_writes; }

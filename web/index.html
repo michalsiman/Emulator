@@ -35,6 +35,7 @@
     <div class="row">
       <button id="power" class="wide"></button>
       <button id="clean" class="wide"></button>
+      <button id="sound" class="wide" aria-pressed="true"></button>
     </div>
 
     <fieldset id="apps">
@@ -59,6 +60,13 @@
     <fieldset>
       <legend data-t="air"></legend>
       <label class="check"><input type="checkbox" id="signal"> <span data-t="signal"></span></label>
+      <label><span data-t="heard"></span>
+        <select id="heard">
+          <option value="morse" data-t="heardmorse"></option>
+          <option value="quiet" data-t="heardquiet"></option>
+          <option value="file" data-t="heardfile"></option>
+        </select></label>
+      <input id="heardinput" type="file" accept="audio/*" hidden>
       <label><span data-t="battery"></span> <output id="volts"></output>
         <input type="range" id="battery" min="6" max="8.4" step="0.1" value="8.1"></label>
     </fieldset>
@@ -68,6 +76,22 @@
       <label><span data-t="title"></span> <input id="title" maxlength="60" autocomplete="off"></label>
       <label><span data-t="text"></span> <textarea id="text" rows="3" maxlength="240"></textarea></label>
       <label class="check"><input type="checkbox" id="showkeys" checked> <span data-t="showkeys"></span></label>
+    </fieldset>
+
+    <fieldset>
+      <legend data-t="video"></legend>
+      <label><span data-t="shape"></span>
+        <select id="shape">
+          <option value="wide" data-t="wide"></option>
+          <option value="tall" data-t="tall"></option>
+          <option value="square" data-t="square"></option>
+        </select></label>
+      <button id="record"></button>
+      <p id="recnote" role="status" hidden></p>
+      <div id="result" hidden>
+        <video id="player" controls playsinline></video>
+        <a id="save" download></a>
+      </div>
     </fieldset>
 
     <details>

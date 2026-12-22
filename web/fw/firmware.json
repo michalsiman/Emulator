@@ -223,6 +223,21 @@
 31555314,
 "raw clock",
 1
+],
+[
+31585252,
+"FMRX_Beep",
+1
+],
+[
+31585412,
+"FMRX_Tone2",
+1
+],
+[
+31585528,
+"FMRX_BeepCancel",
+1
 ]
 ],
 "ramfuncEnd": [

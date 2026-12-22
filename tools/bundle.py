@@ -23,7 +23,7 @@ def b64(name):
 def main():
     names = ['emu.wasm', 'fw/firmware.json', 'fw/firmware.bin'] + sorted(os.path.relpath(f, WEB).replace(os.sep, '/') for f in glob.glob(os.path.join(WEB, 'apps', '*')))
     # the modules by an import map, the files (what the page would fetch) in window.FILES
-    modules = {'./' + m: 'data:text/javascript;base64,' + b64(m) for m in ('emulator.js', 'shelf.js', 'store.js')}
+    modules = {'./' + m: 'data:text/javascript;base64,' + b64(m) for m in ('emulator.js', 'shelf.js', 'store.js', 'audio.js', 'scene.js')}
     page = text('index.html')
     for old, new in (('<link rel="stylesheet" href="style.css">', '<style>\n%s</style>\n<script type="importmap">%s</script>' % (text('style.css'), json.dumps({'imports': modules}))),
                      ('<script type="module" src="app.js"></script>', '<script>window.FILES = %s;</script>\n<script type="module">\n%s</script>' % (json.dumps({n: b64(n) for n in names}), text('app.js')))):
