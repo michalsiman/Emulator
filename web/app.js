@@ -204,7 +204,17 @@ $('heardinput').onchange = async () => {
 /* ---- recording ---- */
 let scene = null, recorder = null;
 const say = s => { $('recnote').textContent = s; $('recnote').hidden = !s; };
-const looks = () => ({ lcd: $('lcd'), held, ptt, lights: emu ? emu.lights : {}, showkeys: $('showkeys').checked });
+const looks = () => ({ lcd: $('lcd'), held, ptt, lights: emu ? emu.lights : {}, showkeys: $('showkeys').checked, skin: $('color').value, dark: $('ground').value === 'dark' });
+function look() {
+  document.body.classList.toggle('small', $('size').value === 'small');
+  document.body.classList.toggle('dark', $('ground').value === 'dark');
+}
+for (const id of ['color', 'size', 'ground']) {
+  const was = prefs.get(id);
+  if ([...$(id).options].some(o => o.value === was)) $(id).value = was;
+  $(id).onchange = () => { prefs.set(id, $(id).value); look(); };
+}
+look();
 const draw = () => scene.draw({ ...looks(), title: $('title').value, text: $('text').value });
 
 /* ---- the radio on the page: drawn when something about it changed ---- */
@@ -212,7 +222,7 @@ const radio = new Radio(), picture = $('picture');
 let drawn = '';
 function show() {
   const k = picture.clientHeight * devicePixelRatio / H, s = looks();
-  const now = [k, held, ptt, s.showkeys, ...Object.values(s.lights), emu && emu.state, emu && emu.x.emu_lcd_frames()].join();
+  const now = [k, held, ptt, s.showkeys, s.skin, s.dark, ...Object.values(s.lights), emu && emu.state, emu && emu.x.emu_lcd_frames()].join();
   if (now === drawn || !k) return;
   drawn = now;
   const w = Math.round(W * k), h = Math.round(H * k), c = picture.getContext('2d');

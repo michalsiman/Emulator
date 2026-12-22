@@ -1,0 +1,58 @@
+// How the radio looks on the page: its colours, half the size, the dark ground; keys still work there and the choice is
+// kept. build/looks.png has all of them.
+//   node tests/look_test.cjs      (needs Playwright)
+const { chromium } = require('playwright');
+const http = require('http'), fs = require('fs'), path = require('path');
+
+const root = path.join(__dirname, '..', 'web'), out = path.join(__dirname, '..', 'build');
+const TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.wasm': 'application/wasm', '.json': 'application/json' };
+const server = http.createServer((q, r) => {
+  const f = path.join(root, path.normalize(q.url === '/' ? '/index.html' : q.url));
+  if (!f.startsWith(root) || !fs.existsSync(f)) { r.writeHead(404); r.end(); return; }
+  r.writeHead(200, { 'Content-Type': TYPE[path.extname(f)] || 'application/octet-stream' });
+  r.end(fs.readFileSync(f));
+});
+let bad = 0;
+const check = (what, ok) => { console.log((ok ? 'ok    ' : 'FAIL  ') + what); bad += !ok; };
+
+(async () => {
+  fs.mkdirSync(out, { recursive: true });
+  await new Promise(r => server.listen(0, '127.0.0.1', r));
+  const browser = await chromium.launch(), p = await browser.newPage({ viewport: { width: 1280, height: 800 }, locale: 'cs-CZ', deviceScaleFactor: 2 });
+  p.on('pageerror', e => check(e.message, false));
+  const ready = () => p.waitForFunction(() => window.emulator && window.emulator.ms > 3500, null, { timeout: 20000 });
+  await p.goto(`http://127.0.0.1:${server.address().port}/`);
+  await ready();
+  const box = () => p.locator('#radio').boundingBox(), shot = () => p.evaluate(() => document.getElementById('picture').toDataURL());
+  const seen = new Set();
+  for (const c of ['green', 'orange', 'black', 'grey', 'clear', 'camo']) { await p.selectOption('#color', c); await p.waitForTimeout(120); seen.add(await shot()); }
+  check('six colours', seen.size === 6);
+  const big = await box();
+  await p.selectOption('#size', 'small');
+  const small = await box();
+  check(`small is half: ${big.width.toFixed(1)} x ${big.height.toFixed(1)}, ${small.width.toFixed(1)} x ${small.height.toFixed(1)}`, Math.abs(big.width / small.width - 2) < 0.01 && Math.abs(big.height / small.height - 2) < 0.01);
+  await p.click('#keys button:text-is("MENU")', { delay: 80 });
+  await p.waitForTimeout(300);
+  check('its keys work', (await p.evaluate(() => (window.emulator.ask('!state') || []).join())).includes('screen MENU'));
+  await p.selectOption('#ground', 'dark');
+  await p.fill('#title', 'Menu');
+  await p.waitForTimeout(150);
+  await p.screenshot({ path: out + '/look-small.png' });
+  await p.reload();
+  await ready();
+  check('kept after a reload', await p.evaluate(() => [...['color', 'size', 'ground'].map(x => document.getElementById(x).value), document.body.className].join()) === 'camo,small,dark,small dark');
+  const all = await p.evaluate(async () => {      // all of them side by side, light above, dark below
+    const { Radio, SKINS, W, H } = await import('./radio.js'), c = document.createElement('canvas'), x = c.getContext('2d'), k = 0.9;
+    c.width = 6 * 370; c.height = 2 * 760;
+    [['#dfe4e7', false], ['#343e46', true]].forEach(([ground, dark], row) => {
+      x.fillStyle = ground;
+      x.fillRect(0, row * 760, c.width, 760);
+      Object.keys(SKINS).forEach((skin, n) => new Radio().draw(x, n * 370 + 15, row * 760, k, { lcd: document.getElementById('lcd'), held: null, ptt: 0, lights: {}, showkeys: true, skin, dark }));
+    });
+    return c.toDataURL().split(',')[1];
+  });
+  fs.writeFileSync(out + '/looks.png', Buffer.from(all, 'base64'));
+  await browser.close();
+  server.close();
+  process.exit(bad ? 1 : 0);
+})();

@@ -35,8 +35,8 @@ export class Scene {
   draw(s) {
     const { ctx } = this, [w, h] = SIZES[this.size], said = s.title || s.text;
     const back = ctx.createLinearGradient(0, 0, w * 0.4, h);
-    back.addColorStop(0, '#f3f5f6');
-    back.addColorStop(1, '#c9d1d6');
+    back.addColorStop(0, s.dark ? '#4a555e' : '#f3f5f6');
+    back.addColorStop(1, s.dark ? '#232b31' : '#c9d1d6');
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.fillStyle = back;
     ctx.fillRect(0, 0, w, h);
@@ -60,7 +60,7 @@ export class Scene {
     let at = y;
     ctx.textAlign = 'left';
     ctx.textBaseline = 'top';
-    for (const [text, size, font, color] of [[s.title, big, '700', '#12171b'], [s.text, small, '400', '#38434b']]) {
+    for (const [text, size, font, color] of [[s.title, big, '700', s.dark ? '#f2f5f7' : '#12171b'], [s.text, small, '400', s.dark ? '#ccd5db' : '#38434b']]) {
       if (!text) continue;
       ctx.font = `${font} ${size}px ${FONT}`;
       if (at > y) at += size * 0.5;
