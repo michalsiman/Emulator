@@ -209,6 +209,28 @@ $('heardinput').onchange = async () => {
   try { await speaker.file(await f.arrayBuffer()); $('heard').value = heard = 'file'; onair(); } catch { alert(t('badsound')); }
 };
 
+/* ---- a picture of the display, into the clipboard ---- */
+let told = 0;
+function tell(id, s) { $(id).textContent = s; $(id).hidden = false; clearTimeout(told); told = setTimeout(() => { $(id).hidden = true; }, 6000); }
+$('grab').onclick = async () => {
+  const c = document.createElement('canvas'), x = c.getContext('2d');
+  c.width = c.height = LCD * 4;                 // each of its dots 4 x 4
+  x.imageSmoothingEnabled = false;
+  x.drawImage($('lcd'), 0, 0, c.width, c.height);
+  const png = new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(new Error('png')), 'image/png'));
+  try {
+    await navigator.clipboard.write([new ClipboardItem({ 'image/png': png })]);
+    tell('grabnote', t('grabbed'));
+  } catch {                                     // not allowed, or the page was opened as a file
+    const a = document.createElement('a'), url = URL.createObjectURL(await png);
+    a.href = url;
+    a.download = `uv5r-mini-${new Date().toISOString().slice(0, 19).replace(/[T:]/g, '-')}.png`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+    tell('grabnote', t('grabfile'));
+  }
+};
+
 /* ---- recording ---- */
 let scene = null, recorder = null;
 const say = s => { $('recnote').textContent = s; $('recnote').hidden = !s; };
@@ -229,8 +251,8 @@ const draw = () => scene.draw({ ...looks(), title: $('title').value, text: $('te
 const radio = new Radio(), picture = $('picture');
 let drawn = '';
 function show() {
-  const s = { ...looks(), whole: $('size').value === 'small' }, high = H + (s.whole ? TIP : 0), k = picture.clientHeight * devicePixelRatio / high;
-  const now = [k, held, ptt, s.showkeys, s.skin, s.dark, s.whole, ...Object.values(s.lights), emu && emu.state, emu && emu.x.emu_lcd_frames()].join();
+  const s = { ...looks(), whole: true }, high = H + TIP, k = picture.clientHeight * devicePixelRatio / high;
+  const now = [k, held, ptt, s.showkeys, s.skin, s.dark, ...Object.values(s.lights), emu && emu.state, emu && emu.x.emu_lcd_frames()].join();
   if (now === drawn || !k) return;
   drawn = now;
   const w = Math.round(W * k), h = Math.round(high * k), c = picture.getContext('2d');

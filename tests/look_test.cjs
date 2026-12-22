@@ -28,6 +28,15 @@ const check = (what, ok) => { console.log((ok ? 'ok    ' : 'FAIL  ') + what); ba
   for (const c of ['green', 'orange', 'black', 'grey', 'clear', 'camo']) { await p.selectOption('#color', c); await p.waitForTimeout(120); seen.add(await shot()); }
   check('six colours', seen.size === 6);
   const big = await box();
+  const places = [];
+  for (const [w, h] of [[1280, 800], [1920, 1080], [2560, 1300], [3840, 2160]]) {      // the large one in windows of all sizes
+    await p.setViewportSize({ width: w, height: h });
+    const b = await box(), s = await p.locator('#stage').boundingBox(), v = await p.locator('#picture').boundingBox();
+    const fits = v.height + 32 < h, across = b.x + b.width / 2 - s.x - s.width / 2, below = h - b.y - b.height;
+    places.push(`${w} x ${h}: ${Math.round(v.y)} above, ${Math.round(below)} below`);
+    check(`the large one in ${places.at(-1)}`, Math.abs(across) < 2 && (fits ? Math.abs(v.y - below) < 3 : v.y <= 0 && Math.abs(below - 16) < 2));
+  }
+  await p.setViewportSize({ width: 1280, height: 800 });
   await p.selectOption('#size', 'small');
   const small = await box();
   check(`small is half: ${big.width.toFixed(1)} x ${big.height.toFixed(1)}, ${small.width.toFixed(1)} x ${small.height.toFixed(1)}`, Math.abs(big.width / small.width - 2) < 0.01 && Math.abs(big.height / small.height - 2) < 0.01);

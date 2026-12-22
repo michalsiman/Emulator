@@ -4,6 +4,7 @@
 
 export const T = {
   en: {
+    grab: 'Make screenshot', grabbed: 'The picture of the display is in the clipboard.', grabfile: 'The browser did not allow the clipboard, so the picture was downloaded.',
     back: 'Show the controls (F)', look: 'Look', color: 'Radio colour', green: 'Green', orange: 'Orange', black: 'Black', grey: 'Grey', clear: 'Clear', camo: 'Camouflage', size: 'Radio size', large: 'Large', small: 'Small (half)', ground: 'Background', light: 'Light', dark: 'Dark',
     name: 'English', language: 'Language', auto: 'As the browser', on: 'Switch on', off: 'Switch off', clean: 'Clean shot', soundon: 'Sound on', soundoff: 'Sound off',
     running: 'Running', tx: 'Transmitting (simulated)', isoff: 'Off', stopped: 'The emulator stopped: ', loading: 'Loading the firmware…', failed: 'The emulator did not load: ',
@@ -19,6 +20,7 @@ export const T = {
     about: 'About', limits: 'This runs the real firmware. The radio part and Bluetooth are only simulated: nothing is sent or received. Timing is not exact, so the emulator does not prove that a firmware is safe on a real radio.', credit: 'Firmware, instruction model and apps:', firmware: 'Firmware',
   },
   cs: {
+    grab: 'Snímek displeje', grabbed: 'Obrázek displeje je ve schránce.', grabfile: 'Prohlížeč schránku nepovolil, obrázek se proto stáhl jako soubor.',
     back: 'Zobrazit ovládání (F)', look: 'Vzhled', color: 'Barva rádia', green: 'Zelená', orange: 'Oranžová', black: 'Černá', grey: 'Šedá', clear: 'Průsvitná', camo: 'Maskáčová', size: 'Velikost rádia', large: 'Velké', small: 'Malé (poloviční)', ground: 'Pozadí', light: 'Světlé', dark: 'Tmavé',
     name: 'Čeština', language: 'Jazyk', auto: 'Podle prohlížeče', on: 'Zapnout', off: 'Vypnout', clean: 'Čistý záběr', soundon: 'Zvuk zapnutý', soundoff: 'Zvuk vypnutý',
     running: 'Běží', tx: 'Vysílá (jen simulace)', isoff: 'Vypnuto', stopped: 'Emulátor se zastavil: ', loading: 'Načítám firmware…', failed: 'Nepodařilo se načíst emulátor: ',
@@ -34,6 +36,7 @@ export const T = {
     about: 'O emulátoru', limits: 'Běží tu skutečný firmware. Rádiová část a Bluetooth jsou jen simulace: nic se nevysílá ani nepřijímá. Časování není přesné, takže emulátor neprokazuje, že je firmware bezpečný pro skutečné rádio.', credit: 'Firmware, model instrukcí a aplikace:', firmware: 'Firmware',
   },
   de: {
+    grab: 'Displayfoto', grabbed: 'Das Bild des Displays ist in der Zwischenablage.', grabfile: 'Der Browser hat die Zwischenablage nicht erlaubt, daher wurde das Bild heruntergeladen.',
     back: 'Bedienung anzeigen (F)', look: 'Aussehen', color: 'Gerätefarbe', green: 'Grün', orange: 'Orange', black: 'Schwarz', grey: 'Grau', clear: 'Transparent', camo: 'Tarnmuster', size: 'Gerätegröße', large: 'Groß', small: 'Klein (halb)', ground: 'Hintergrund', light: 'Hell', dark: 'Dunkel',
     name: 'Deutsch', language: 'Sprache', auto: 'Wie im Browser', on: 'Einschalten', off: 'Ausschalten', clean: 'Freie Ansicht', soundon: 'Ton an', soundoff: 'Ton aus',
     running: 'Läuft', tx: 'Sendet (nur simuliert)', isoff: 'Aus', stopped: 'Der Emulator wurde angehalten: ', loading: 'Firmware wird geladen…', failed: 'Der Emulator konnte nicht geladen werden: ',
@@ -49,6 +52,7 @@ export const T = {
     about: 'Über den Emulator', limits: 'Hier läuft die echte Firmware. Funkteil und Bluetooth sind nur simuliert: Es wird nichts gesendet oder empfangen. Das Zeitverhalten ist nicht genau, daher beweist der Emulator nicht, dass eine Firmware auf einem echten Gerät sicher ist.', credit: 'Firmware, Befehlsmodell und Apps:', firmware: 'Firmware',
   },
   pl: {
+    grab: 'Zrzut ekranu', grabbed: 'Obraz wyświetlacza jest w schowku.', grabfile: 'Przeglądarka nie zezwoliła na schowek, więc obraz został pobrany.',
     back: 'Pokaż sterowanie (F)', look: 'Wygląd', color: 'Kolor radia', green: 'Zielony', orange: 'Pomarańczowy', black: 'Czarny', grey: 'Szary', clear: 'Przezroczysty', camo: 'Kamuflaż', size: 'Rozmiar radia', large: 'Duże', small: 'Małe (połowa)', ground: 'Tło', light: 'Jasne', dark: 'Ciemne',
     name: 'Polski', language: 'Język', auto: 'Jak w przeglądarce', on: 'Włącz', off: 'Wyłącz', clean: 'Czysty kadr', soundon: 'Dźwięk włączony', soundoff: 'Dźwięk wyłączony',
     running: 'Działa', tx: 'Nadaje (tylko symulacja)', isoff: 'Wyłączone', stopped: 'Emulator się zatrzymał: ', loading: 'Wczytywanie firmware’u…', failed: 'Nie udało się wczytać emulatora: ',
@@ -64,6 +68,7 @@ export const T = {
     about: 'O emulatorze', limits: 'Działa tu prawdziwy firmware. Część radiowa i Bluetooth są tylko symulowane: nic nie jest nadawane ani odbierane. Zależności czasowe nie są dokładne, więc emulator nie dowodzi, że firmware jest bezpieczny dla prawdziwego radia.', credit: 'Firmware, model instrukcji i aplikacje:', firmware: 'Firmware',
   },
   uk: {
+    grab: 'Знімок дисплея', grabbed: 'Зображення дисплея в буфері обміну.', grabfile: 'Браузер не дозволив буфер обміну, тому зображення завантажено.',
     back: 'Показати керування (F)', look: 'Вигляд', color: 'Колір рації', green: 'Зелений', orange: 'Помаранчевий', black: 'Чорний', grey: 'Сірий', clear: 'Прозорий', camo: 'Камуфляж', size: 'Розмір рації', large: 'Велика', small: 'Мала (половина)', ground: 'Тло', light: 'Світле', dark: 'Темне',
     name: 'Українська', language: 'Мова', auto: 'Як у браузері', on: 'Увімкнути', off: 'Вимкнути', clean: 'Чистий кадр', soundon: 'Звук увімкнено', soundoff: 'Звук вимкнено',
     running: 'Працює', tx: 'Передає (лише симуляція)', isoff: 'Вимкнено', stopped: 'Емулятор зупинився: ', loading: 'Завантаження прошивки…', failed: 'Не вдалося завантажити емулятор: ',
@@ -79,6 +84,7 @@ export const T = {
     about: 'Про емулятор', limits: 'Тут працює справжня прошивка. Радіочастина та Bluetooth лише імітуються: нічого не передається й не приймається. Час відтворюється неточно, тому емулятор не доводить, що прошивка безпечна для справжньої рації.', credit: 'Прошивка, модель інструкцій і застосунки:', firmware: 'Прошивка',
   },
   it: {
+    grab: 'Schermata', grabbed: 'L’immagine del display è negli appunti.', grabfile: 'Il browser non ha permesso gli appunti, quindi l’immagine è stata scaricata.',
     back: 'Mostra i comandi (F)', look: 'Aspetto', color: 'Colore della radio', green: 'Verde', orange: 'Arancione', black: 'Nero', grey: 'Grigio', clear: 'Trasparente', camo: 'Mimetico', size: 'Dimensione della radio', large: 'Grande', small: 'Piccola (metà)', ground: 'Sfondo', light: 'Chiaro', dark: 'Scuro',
     name: 'Italiano', language: 'Lingua', auto: 'Come il browser', on: 'Accendi', off: 'Spegni', clean: 'Vista pulita', soundon: 'Audio attivo', soundoff: 'Audio spento',
     running: 'In funzione', tx: 'In trasmissione (simulata)', isoff: 'Spento', stopped: 'L’emulatore si è fermato: ', loading: 'Caricamento del firmware…', failed: 'Impossibile caricare l’emulatore: ',
@@ -94,6 +100,7 @@ export const T = {
     about: 'Informazioni', limits: 'Qui gira il vero firmware. La parte radio e il Bluetooth sono solo simulati: non si trasmette e non si riceve nulla. I tempi non sono esatti, quindi l’emulatore non dimostra che un firmware sia sicuro su una radio vera.', credit: 'Firmware, modello delle istruzioni e app:', firmware: 'Firmware',
   },
   es: {
+    grab: 'Captura de pantalla', grabbed: 'La imagen de la pantalla está en el portapapeles.', grabfile: 'El navegador no permitió el portapapeles, así que la imagen se descargó.',
     back: 'Mostrar los controles (F)', look: 'Aspecto', color: 'Color de la radio', green: 'Verde', orange: 'Naranja', black: 'Negro', grey: 'Gris', clear: 'Transparente', camo: 'Camuflaje', size: 'Tamaño de la radio', large: 'Grande', small: 'Pequeña (mitad)', ground: 'Fondo', light: 'Claro', dark: 'Oscuro',
     name: 'Español', language: 'Idioma', auto: 'Como el navegador', on: 'Encender', off: 'Apagar', clean: 'Vista limpia', soundon: 'Sonido activado', soundoff: 'Sonido desactivado',
     running: 'En marcha', tx: 'Transmitiendo (simulado)', isoff: 'Apagado', stopped: 'El emulador se ha detenido: ', loading: 'Cargando el firmware…', failed: 'No se pudo cargar el emulador: ',
@@ -109,6 +116,7 @@ export const T = {
     about: 'Acerca de', limits: 'Aquí funciona el firmware real. La parte de radio y el Bluetooth solo están simulados: no se transmite ni se recibe nada. Los tiempos no son exactos, así que el emulador no demuestra que un firmware sea seguro en una radio real.', credit: 'Firmware, modelo de instrucciones y aplicaciones:', firmware: 'Firmware',
   },
   'pt-BR': {
+    grab: 'Capturar tela', grabbed: 'A imagem da tela está na área de transferência.', grabfile: 'O navegador não permitiu a área de transferência, então a imagem foi baixada.',
     back: 'Mostrar os controles (F)', look: 'Aparência', color: 'Cor do rádio', green: 'Verde', orange: 'Laranja', black: 'Preto', grey: 'Cinza', clear: 'Transparente', camo: 'Camuflado', size: 'Tamanho do rádio', large: 'Grande', small: 'Pequeno (metade)', ground: 'Fundo', light: 'Claro', dark: 'Escuro',
     name: 'Português (Brasil)', language: 'Idioma', auto: 'Igual ao navegador', on: 'Ligar', off: 'Desligar', clean: 'Tela limpa', soundon: 'Som ligado', soundoff: 'Som desligado',
     running: 'Funcionando', tx: 'Transmitindo (simulado)', isoff: 'Desligado', stopped: 'O emulador parou: ', loading: 'Carregando o firmware…', failed: 'Não foi possível carregar o emulador: ',
@@ -124,6 +132,7 @@ export const T = {
     about: 'Sobre', limits: 'Aqui roda o firmware verdadeiro. A parte de rádio e o Bluetooth são apenas simulados: nada é transmitido nem recebido. Os tempos não são exatos, portanto o emulador não prova que um firmware é seguro em um rádio de verdade.', credit: 'Firmware, modelo de instruções e aplicativos:', firmware: 'Firmware',
   },
   hi: {
+    grab: 'स्क्रीनशॉट लें', grabbed: 'डिस्प्ले की तस्वीर क्लिपबोर्ड में है।', grabfile: 'ब्राउज़र ने क्लिपबोर्ड की अनुमति नहीं दी, इसलिए तस्वीर डाउनलोड हुई।',
     back: 'नियंत्रण दिखाएँ (F)', look: 'रूप', color: 'रेडियो का रंग', green: 'हरा', orange: 'नारंगी', black: 'काला', grey: 'धूसर', clear: 'पारदर्शी', camo: 'छद्मावरण', size: 'रेडियो का आकार', large: 'बड़ा', small: 'छोटा (आधा)', ground: 'पृष्ठभूमि', light: 'हल्की', dark: 'गहरी',
     name: 'हिन्दी', language: 'भाषा', auto: 'ब्राउज़र के अनुसार', on: 'चालू करें', off: 'बंद करें', clean: 'साफ़ दृश्य', soundon: 'ध्वनि चालू', soundoff: 'ध्वनि बंद',
     running: 'चल रहा है', tx: 'प्रसारण (केवल सिमुलेशन)', isoff: 'बंद', stopped: 'एमुलेटर रुक गया: ', loading: 'फ़र्मवेयर लोड हो रहा है…', failed: 'एमुलेटर लोड नहीं हुआ: ',
@@ -139,6 +148,7 @@ export const T = {
     about: 'एमुलेटर के बारे में', limits: 'यहाँ असली फ़र्मवेयर चलता है। रेडियो वाला हिस्सा और Bluetooth केवल सिमुलेशन हैं: कुछ भी भेजा या प्राप्त नहीं किया जाता। समय बिल्कुल सटीक नहीं है, इसलिए एमुलेटर यह साबित नहीं करता कि फ़र्मवेयर असली रेडियो पर सुरक्षित है।', credit: 'फ़र्मवेयर, निर्देश मॉडल और ऐप:', firmware: 'फ़र्मवेयर',
   },
   zh: {
+    grab: '截取屏幕', grabbed: '屏幕图片已复制到剪贴板。', grabfile: '浏览器不允许使用剪贴板，图片已下载。',
     back: '显示控制面板（F）', look: '外观', color: '电台颜色', green: '绿色', orange: '橙色', black: '黑色', grey: '灰色', clear: '透明', camo: '迷彩', size: '电台大小', large: '大', small: '小（一半）', ground: '背景', light: '浅色', dark: '深色',
     name: '简体中文', language: '语言', auto: '跟随浏览器', on: '开机', off: '关机', clean: '纯净画面', soundon: '声音已开', soundoff: '声音已关',
     running: '运行中', tx: '正在发射（仅模拟）', isoff: '已关机', stopped: '模拟器已停止：', loading: '正在加载固件…', failed: '无法加载模拟器：',
@@ -154,6 +164,7 @@ export const T = {
     about: '关于', limits: '这里运行的是真实固件。射频部分和蓝牙只是模拟：不会发射或接收任何信号。时序并不精确，因此模拟器不能证明固件在真实电台上是安全的。', credit: '固件、指令模型和应用：', firmware: '固件',
   },
   ja: {
+    grab: 'スクリーンショット', grabbed: '画面の画像をクリップボードにコピーしました。', grabfile: 'クリップボードが許可されていないため、画像をダウンロードしました。',
     back: '操作パネルを表示（F）', look: '外観', color: '無線機の色', green: '緑', orange: 'オレンジ', black: '黒', grey: 'グレー', clear: '透明', camo: '迷彩', size: '無線機の大きさ', large: '大', small: '小（半分）', ground: '背景', light: '明るい', dark: '暗い',
     name: '日本語', language: '言語', auto: 'ブラウザに合わせる', on: '電源を入れる', off: '電源を切る', clean: 'すっきり表示', soundon: '音声オン', soundoff: '音声オフ',
     running: '動作中', tx: '送信中（シミュレーション）', isoff: '電源オフ', stopped: 'エミュレーターが停止しました: ', loading: 'ファームウェアを読み込み中…', failed: 'エミュレーターを読み込めませんでした: ',
@@ -169,6 +180,7 @@ export const T = {
     about: 'このエミュレーターについて', limits: '本物のファームウェアが動いています。無線部分と Bluetooth はシミュレーションで、実際の送受信は行いません。タイミングは正確ではないため、実機でのファームウェアの安全性を証明するものではありません。', credit: 'ファームウェア、命令モデル、アプリ:', firmware: 'ファームウェア',
   },
   nl: {
+    grab: 'Schermafbeelding', grabbed: 'De afbeelding van het scherm staat op het klembord.', grabfile: 'De browser stond het klembord niet toe, daarom is de afbeelding gedownload.',
     back: 'Bediening tonen (F)', look: 'Uiterlijk', color: 'Kleur van het toestel', green: 'Groen', orange: 'Oranje', black: 'Zwart', grey: 'Grijs', clear: 'Doorzichtig', camo: 'Camouflage', size: 'Grootte van het toestel', large: 'Groot', small: 'Klein (half)', ground: 'Achtergrond', light: 'Licht', dark: 'Donker',
     name: 'Nederlands', language: 'Taal', auto: 'Zoals de browser', on: 'Aanzetten', off: 'Uitzetten', clean: 'Schoon beeld', soundon: 'Geluid aan', soundoff: 'Geluid uit',
     running: 'Actief', tx: 'Zendt uit (gesimuleerd)', isoff: 'Uit', stopped: 'De emulator is gestopt: ', loading: 'Firmware laden…', failed: 'De emulator kon niet worden geladen: ',
@@ -184,6 +196,7 @@ export const T = {
     about: 'Over de emulator', limits: 'Hier draait de echte firmware. Het radiodeel en Bluetooth zijn alleen gesimuleerd: er wordt niets verzonden of ontvangen. De timing is niet exact, dus de emulator bewijst niet dat firmware veilig is op een echte portofoon.', credit: 'Firmware, instructiemodel en apps:', firmware: 'Firmware',
   },
   sv: {
+    grab: 'Skärmbild', grabbed: 'Bilden av displayen finns i urklipp.', grabfile: 'Webbläsaren tillät inte urklipp, så bilden laddades ner.',
     back: 'Visa kontrollerna (F)', look: 'Utseende', color: 'Radions färg', green: 'Grön', orange: 'Orange', black: 'Svart', grey: 'Grå', clear: 'Genomskinlig', camo: 'Kamouflage', size: 'Radions storlek', large: 'Stor', small: 'Liten (hälften)', ground: 'Bakgrund', light: 'Ljus', dark: 'Mörk',
     name: 'Svenska', language: 'Språk', auto: 'Som webbläsaren', on: 'Slå på', off: 'Stäng av', clean: 'Ren bild', soundon: 'Ljud på', soundoff: 'Ljud av',
     running: 'Igång', tx: 'Sänder (bara simulerat)', isoff: 'Avstängd', stopped: 'Emulatorn stannade: ', loading: 'Läser in firmware…', failed: 'Emulatorn kunde inte läsas in: ',

@@ -43,6 +43,19 @@ const check = (what, ok) => { console.log((ok ? 'ok    ' : 'FAIL  ') + what); ba
   await p.fill('#title', 'Menu rádia');
   await p.fill('#text', 'Klávesou MENU otevřete nabídku.\nŠipkami v ní vyberete položku.');
   check('typing a caption does not reach the radio', a === await lcd());
+  await p.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  await p.click('#grab');
+  await p.waitForSelector('#grabnote:not([hidden])');
+  const pasted = await p.evaluate(async () => {     // what a paste would give: its size, and is it the display
+    const [i] = await navigator.clipboard.read(), b = await createImageBitmap(await i.getType('image/png')), c = document.createElement('canvas');
+    c.width = c.height = 128;
+    const x = c.getContext('2d');
+    x.imageSmoothingEnabled = false;
+    x.drawImage(b, 0, 0, 128, 128);
+    const one = x.getImageData(0, 0, 128, 128).data, two = document.getElementById('lcd').getContext('2d').getImageData(0, 0, 128, 128).data;
+    return { w: b.width, h: b.height, same: one.every((v, k) => Math.abs(v - two[k]) < 2), lit: one.some((v, k) => k % 4 < 3 && v > 200) };
+  });
+  check(`the screenshot is in the clipboard: ${pasted.w} x ${pasted.h}`, pasted.w === 512 && pasted.h === 512 && pasted.same && pasted.lit);
   await p.click('#clean');
   await p.keyboard.down('ArrowDown');
   await p.waitForTimeout(150);
