@@ -27,10 +27,10 @@ without a server (tested by `node tests/bundle_test.cjs`).
 | Stage | What | Status |
 | --- | --- | --- |
 | 1 | processor, start-up, display, keys, PTT, captions and the clean shot | works |
-| 2 | both flash chips kept in the browser: settings, channels; export and import | to do. Until then everything is forgotten when the page is closed |
-| 3 | installing and running mini apps | to do |
+| 2 | both flash chips kept in the browser: settings, channels, apps; a backup file | works |
+| 3 | installing and running mini apps | works: the 59 of [UV-5R-Mini-Apps](https://github.com/michalsiman/UV-5R-Mini-Apps) are in the page, others from a built `.bin`. Building from source in the page: to do |
 | 4 | recording a video in the page | to do |
-| 5 | sound, battery levels | to do |
+| 5 | sound | to do |
 | 6 | a simulated BK4819: signal strength on chosen frequencies, DTMF, packets | to do. Now there is one strong signal, on or off |
 
 ## What it is not
@@ -41,7 +41,8 @@ without a server (tested by `node tests/bundle_test.cjs`).
 - Only a build with its symbols runs, not any `.ufw`: functions that drive missing parts are replaced by their address
   (`tools/pack.py`).
 - 486 of the 1171 instruction forms, mostly DSP ones, are not there. The emulator stops and names one if a program uses it.
-- The transmit calibration is made up, as in the firmware's own emulator. There is no stock firmware, ROM or data of a
+- An app that needs a received signal, Bluetooth or a computer on the cable opens, but has nothing to work with yet.
+- The transmit calibration, the battery's levels and the settings of a new radio are made up, as in the firmware's own emulator. There is no stock firmware, ROM or data of a
   radio in this repository, and none may be added.
 
 ## How it is built
@@ -53,10 +54,13 @@ without a server (tested by `node tests/bundle_test.cjs`).
 | `core/board.c` | registers, display, flash chips, and the replaced functions |
 | `web/emulator.js` | the radio for JavaScript, without a page |
 | `web/app.js`, `index.html`, `style.css` | the page |
+| `web/shelf.js` | the apps on the outside flash: list, put, remove |
+| `web/store.js` | the flash chips in the browser's storage, and the backup file |
+| `web/apps/` | the built apps and their list, made by `tools/apps.mjs` |
 | `web/fw/` | the firmware image and the addresses of the replaced functions |
 
 `make` builds `web/emu.wasm` (clang with the WebAssembly target and wasm-ld). `make firmware` builds and packs the
-firmware: it needs checkouts of Open UV-5R Mini and pi32v2-isa beside this one, and the pi32v2-llvm toolchain.
+firmware, and `make apps` the mini apps: they need checkouts of Open UV-5R Mini and pi32v2-isa beside this one, and the pi32v2-llvm toolchain.
 
 ## Tests
 
@@ -64,7 +68,8 @@ firmware: it needs checkouts of Open UV-5R Mini and pi32v2-isa beside this one, 
 | --- | --- |
 | `make check` | each instruction against its model in pi32v2-isa, on random registers and memory |
 | `make check-boot` | a whole start of the firmware against the Python emulator of Open UV-5R Mini: registers, flags and pc after each instruction, then the picture on the display |
-| `node tests/web_test.mjs` | the WebAssembly build: start, keys, menu, receiving, transmitting |
+| `node tests/web_test.mjs` | the WebAssembly build: start, keys, menu, receiving, transmitting, kept settings, apps in and out |
+| `node tests/apps_test.mjs` | each app of `web/apps/`: opens from the menu, takes keys, closes |
 | `node tests/page_test.cjs` | the page in Chromium (needs Playwright) |
 
 ## Credit and licence

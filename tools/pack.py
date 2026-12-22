@@ -17,10 +17,12 @@ SYSTEM = ('SYSTEM_DelayMs', 'SYSTEM_DelayUs', 'SYSTEM_Ms', 'SYSTEM_WaitUntil', '
           'EXTFLASH_Erase4K', 'EXTFLASH_Program', 'EXTFLASH_ReadStatus', 'UART_Receive', 'UART_Send', 'UART_SendStart',
           'UART_PauseRx', 'KEYBOARD_Poll', 'BT_LeAdvStart', 'BT_LeAdvStop', 'BK4819_ReadRegister', 'BK4819_WriteRegister', '_start')
 # Bluetooth has nothing behind it: it goes on and off, finds nobody and nobody finds it.
-BT = {'BT_Init': 'return 0', 'BT_Raw': 'return 1', 'BTLE_IsOn': 'return 0', 'BT_LeScanStart': 'return 1', 'BT_LeScanStop': 'return 0',
+BT = {'BT_Init': 'bt init', 'BT_Raw': 'bt raw', 'BTLE_IsOn': 'bt is on', 'BT_LeScanStart': 'return 1', 'BT_LeScanStop': 'return 0',
       'BT_LePoll': 'return 0', 'BTLE_Tick': 'return 0'}
 # As boot_chain.py --calib: a made-up calibration, so that the firmware transmits. No radio's data is here.
-CALIB = {'CALIB_Present': 'return 1', 'CALIB_PaBias': 'pa bias', 'CALIB_PaGain': 'pa gain'}
+CALIB = {'CALIB_Present': 'return 1', 'CALIB_PaBias': 'pa bias', 'CALIB_PaGain': 'pa gain',
+         'CALIB_Byte': 'calib byte'}
+TIME = {'SYSTEM_Raw': 'raw clock'}
 
 
 def symbols(nm, elf):
@@ -37,7 +39,7 @@ def pack(nm, build, name='', commit=''):
     missing = [n for n in SYSTEM if n not in system and n != 'UART_PauseRx']
     if missing:
         raise SystemExit('not in this build: ' + ', '.join(missing))
-    extra = [[system[n], h, 1] for n, h in {**BT, **CALIB}.items() if n in system]
+    extra = [[system[n], h, 1] for n, h in {**BT, **CALIB, **TIME}.items() if n in system]
     return {'name': name, 'commit': commit, 'hooks': hooks, 'page': extra,
             'ramfuncEnd': [core['__ramfunc_end'], system['__ramfunc_end']]}
 

@@ -24,6 +24,8 @@ static int idle_looks;                          /* times the firmware asked an e
 static int looks_left = -1;
 static int restart, power_lost;
 static u32 bad_writes;
+static u32 nor_writes, ext_writes;              /* so the page knows when to keep them */
+static int bt_on;
 
 /* time */
 static int timed;                               /* 0: each look at the clock is a millisecond (as boot_chain.py) */
@@ -123,6 +125,59 @@ static void lcd_byte(u8 b)
 		lcd_y0 = p;
 		lcd_y1 = q;
 	}
+}
+
+/* ---- the AES-128 block (FIPS-197) ---- */
+
+static u8 sbox[256];
+static u32 aes_key[4], aes_in[4];               /* the last four words written to each */
+
+static u8 twice(u8 a) { return a << 1 ^ (a & 128 ? 0x1B : 0); }
+
+static void aes(void)
+{
+	u8 k[176], s[16], t[16], round = 1;
+	if (!sbox[0]) {
+		u8 p = 1, q = 1;
+		do {
+			p ^= twice(p);
+			q ^= q << 1;
+			q ^= q << 2;
+			q ^= q << 4;
+			if (q & 128)
+				q ^= 9;
+			sbox[p] = q ^ (u8)(q << 1 | q >> 7) ^ (u8)(q << 2 | q >> 6) ^ (u8)(q << 3 | q >> 5) ^ (u8)(q << 4 | q >> 4) ^ 0x63;
+		} while (p != 1);
+		sbox[0] = 0x63;
+	}
+	for (int i = 0; i < 16; i++) {
+		k[i] = aes_key[i >> 2] >> 8 * (i & 3);
+		s[i] = (u8)(aes_in[i >> 2] >> 8 * (i & 3)) ^ k[i];
+	}
+	for (int i = 16; i < 176; i += 4) {
+		u8 w[4] = {k[i - 4], k[i - 3], k[i - 2], k[i - 1]};
+		if (i % 16 == 0) {
+			u8 f = w[0];
+			w[0] = sbox[w[1]] ^ round;
+			w[1] = sbox[w[2]];
+			w[2] = sbox[w[3]];
+			w[3] = sbox[f];
+			round = twice(round);
+		}
+		for (int j = 0; j < 4; j++)
+			k[i + j] = k[i - 16 + j] ^ w[j];
+	}
+	for (int n = 1; n <= 10; n++) {
+		for (int i = 0; i < 16; i++)
+			t[i] = sbox[s[(i + 4 * (i % 4)) % 16]];
+		for (int c = 0; c < 16; c += 4) {
+			u8 x = t[c] ^ t[c + 1] ^ t[c + 2] ^ t[c + 3];
+			for (int i = 0; i < 4; i++)
+				s[c + i] = (n < 10 ? t[c + i] ^ x ^ twice(t[c + i] ^ t[c + (i + 1) % 4]) : t[c + i]) ^ k[16 * n + c + i];
+		}
+	}
+	for (int i = 0; i < 4; i++)                     /* the answer is backwards */
+		sfr[(0x430C >> 2) + i] = (u32)s[15 - 4 * i] | (u32)s[14 - 4 * i] << 8 | (u32)s[13 - 4 * i] << 16 | (u32)s[12 - 4 * i] << 24;
 }
 
 /* ---- registers ---- */
@@ -247,6 +302,19 @@ void io_write(u32 a, u32 v, int n)
 		else if (v >> 10 & 1)
 			power_lost = 0;
 		break;
+	case 0x1E4300:
+		if (v & 1)
+			aes();
+		*r = 0;                                 /* done at once */
+		break;
+	case 0x1E4304: case 0x1E4308: {
+		u32 *w = base == 0x1E4304 ? aes_in : aes_key;
+		w[0] = w[1];
+		w[1] = w[2];
+		w[2] = w[3];
+		w[3] = v;
+		break;
+	}
 	case 0x1E1D00:
 		if (v & 0x4000)
 			*r = v & ~0xC000u;
@@ -298,7 +366,8 @@ void io_write(u32 a, u32 v, int n)
 	X(BK_READ, "BK4819_ReadRegister") X(BK_WRITE, "BK4819_WriteRegister") \
 	X(SYSTEM_START, "_start") X(UPDATE_MODE, "core:UPDATE_Mode") \
 	X(FLASH_READ, "FLASH_Read") X(FLASH_ERASE, "FLASH_Erase4K") X(FLASH_PROGRAM, "FLASH_Program") X(FLASH_DROP, "FLASH_DropCache") \
-	X(RET0, "return 0") X(RET1, "return 1") X(PA_BIAS, "pa bias") X(PA_GAIN, "pa gain")
+	X(RET0, "return 0") X(RET1, "return 1") X(PA_BIAS, "pa bias") X(PA_GAIN, "pa gain") X(CALIB_BYTE, "calib byte") \
+	X(BT_INIT, "bt init") X(BT_RAW, "bt raw") X(BT_IS_ON, "bt is on") X(RAW, "raw clock")
 enum {
 #define X(id, name) H_##id,
 	HOOKS(X)
@@ -388,6 +457,7 @@ static void do_hook(int h)
 		ret(R[0]);
 		break;
 	case H_MS: ret(look()); break;
+	case H_RAW: look(); ret(clock_ms * 375 + clock_part * 3 / 8); break;     /* Timer 2 as it counts: 375 kHz */
 	case H_WAIT_UNTIL:
 		if (timed && (s32)(R[0] - clock_ms) > 0) {
 			clock_ms = R[0];
@@ -400,6 +470,15 @@ static void do_hook(int h)
 	case H_RET1: ret(1); break;
 	case H_PA_BIAS: ret(R[1] & 255 ? 40 : 100); break;
 	case H_PA_GAIN: ret(0x80); break;
+	case H_CALIB_BYTE: {                            /* made up: the battery's six levels, 43.5 mV a step */
+		static const u8 level[6] = {149, 161, 168, 172, 177, 182};
+		u32 o = R[0] & 0xFFFF;
+		ret(o >= 0x200 && o < 0x206 ? level[o - 0x200] : 0xFF);
+		break;
+	}
+	case H_BT_INIT: bt_on = !!R[0]; ret(0); break;
+	case H_BT_RAW: bt_on = !!R[0]; ret(1); break;
+	case H_BT_IS_ON: ret(bt_on); break;
 	case H_EXT_ID: ret(0xC46015); break;
 	case H_EXT_READ:
 		for (u32 k = 0; k < R[2]; k++)
@@ -418,9 +497,10 @@ static void do_hook(int h)
 	case H_EXT_ERASE:
 		if (R[0] + 0x1000 <= sizeof ext)
 			memset(ext + R[0], 0xFF, 0x1000);
+		ext_writes++;
 		ret(0);
 		break;
-	case H_EXT_PROGRAM: program(ext, sizeof ext, R[0], R[1], R[2]); ret(0); break;
+	case H_EXT_PROGRAM: program(ext, sizeof ext, R[0], R[1], R[2]); ext_writes++; ret(0); break;
 	case H_UART_RX: {
 		u32 n = 0;
 		if (uart_r == uart_w) {
@@ -481,6 +561,7 @@ static void do_hook(int h)
 		if (flash_ok(R[0], 0x1000)) {
 			memset(nor + R[0], 0xFF, 0x1000);
 			window(R[0], 0x1000);
+			nor_writes++;
 		}
 		ret(0);
 		break;
@@ -488,6 +569,7 @@ static void do_hook(int h)
 		if (flash_ok(R[0], R[2])) {
 			program(nor, sizeof nor, R[0], R[1], R[2]);
 			window(R[0], R[2]);
+			nor_writes++;
 		}
 		ret(0);
 		break;
@@ -670,6 +752,7 @@ EXPORT void emu_power_on(int real_time)
 	lcd_dc = lcd_cmd = lcd_args = 0;
 	lcd_hi = -1;
 	bad_writes = 0;
+	bt_on = 0;
 	cpu_reset();
 }
 
@@ -693,6 +776,9 @@ EXPORT void emu_key_up(int least)               /* let go, but not before `least
 EXPORT void emu_ptt(int mask) { ptt = (mask & 1 ? 0x10 : 0) | (mask & 2 ? 0x1000 : 0); }
 EXPORT void emu_signal(int f) { rx_on = f; }    /* 0 none, 1 on every frequency, else only on f (10 Hz) */
 EXPORT void emu_battery(int adc) { battery = adc; }     /* the converter's result, 10.875 mV a step; -1 not set */
+EXPORT u32 emu_nor_writes(void) { return nor_writes; }
+EXPORT u32 emu_ext_writes(void) { return ext_writes; }
+EXPORT u32 emu_bad_writes(void) { return bad_writes; }
 EXPORT u32 emu_clock(void) { return clock_ms; }
 EXPORT u32 emu_bk(int r) { return bk[r & 127]; }
 EXPORT u32 emu_port_b(void) { return SFR(0x1E5040); }   /* PB6 lamp, PB7 backlight, PB9 green LED */

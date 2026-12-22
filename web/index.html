@@ -37,6 +37,25 @@
       <button id="clean" class="wide"></button>
     </div>
 
+    <fieldset id="apps">
+      <legend data-t="apps"></legend>
+      <input id="find" type="search" autocomplete="off">
+      <ul id="applist"></ul>
+      <div id="app" hidden>
+        <strong id="appname"></strong> <span id="appver"></span>
+        <p id="apptext"></p>
+        <p id="appwarn"></p>
+        <div class="row">
+          <button id="appopen" class="wide"></button>
+          <button id="appcaption" class="wide" data-t="tocaption"></button>
+          <button id="appremove" class="wide" data-t="remove"></button>
+        </div>
+      </div>
+      <p id="appnote" role="status" hidden></p>
+      <button id="appfile" data-t="appfile"></button>
+      <input id="appfileinput" type="file" accept=".bin" hidden>
+    </fieldset>
+
     <fieldset>
       <legend data-t="air"></legend>
       <label class="check"><input type="checkbox" id="signal"> <span data-t="signal"></span></label>
@@ -52,6 +71,16 @@
     </fieldset>
 
     <details>
+      <summary data-t="memory"></summary>
+      <p id="memorytext"></p>
+      <div class="row">
+        <button id="backup" class="wide" data-t="backup"></button>
+        <button id="restore" class="wide" data-t="restore"></button>
+        <button id="wipe" class="wide" data-t="wipe"></button>
+      </div>
+      <input id="restoreinput" type="file" accept=".gz,.bin" hidden>
+    </details>
+    <details>
       <summary data-t="keyboard"></summary>
       <p data-t="keyhelp"></p>
     </details>
@@ -60,7 +89,8 @@
       <p data-t="limits"></p>
       <p><span data-t="credit"></span>
         <a href="https://github.com/MegaTheLEGEND/Open-UV5R-Mini">Open UV-5R Mini</a>,
-        <a href="https://github.com/jvitkauskas/pi32v2-isa">pi32v2-isa</a>. <span id="version"></span></p>
+        <a href="https://github.com/jvitkauskas/pi32v2-isa">pi32v2-isa</a>,
+        <a href="https://github.com/MegaTheLEGEND/UV-5R-Mini-Apps">UV-5R-Mini-Apps</a>. <span id="version"></span></p>
     </details>
     <button id="lang"></button>
   </aside>

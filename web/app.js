@@ -1,4 +1,6 @@
 import { Emulator, LCD } from './emulator.js';
+import * as shelf from './shelf.js';
+import * as store from './store.js';
 
 const T = {
   cs: {
@@ -8,6 +10,11 @@ const T = {
     about: 'O emulátoru', limits: 'Běží tu skutečný firmware. Rádiová část a Bluetooth jsou jen simulace: nic se nevysílá ani nepřijímá. Časování není přesné, takže emulátor neprokazuje, že je firmware bezpečný pro skutečné rádio.',
     credit: 'Firmware a model instrukcí:', running: 'Běží', tx: 'Vysílá (jen simulace)', isoff: 'Vypnuto', stopped: 'Emulátor se zastavil: ', loading: 'Načítám firmware…',
     failed: 'Nepodařilo se načíst emulátor: ', lang: 'English', firmware: 'Firmware',
+    apps: 'Mini aplikace', find: 'Hledat aplikaci', open: 'Otevřít', install: 'Nainstalovat a otevřít', remove: 'Odebrat', tocaption: 'Do titulku', appfile: 'Přidat ze souboru .bin',
+    installed: 'v rádiu', cannotopen: 'Aplikace je v rádiu, ale nepodařilo se ji otevřít. Zkuste MENU, APPS nebo BLUETOOTH.', added: 'Přidáno: ',
+    'not-an-app': 'Tohle není přeložená mini aplikace.', 'not-for-shelf': 'Tahle aplikace není přeložená pro externí paměť rádia.', 'no-room': 'V paměti rádia už není místo. Nejdřív nějakou aplikaci odeberte.', 'too-many': 'Rádio už má 64 aplikací, víc jich neumí.',
+    memory: 'Paměť rádia', kept: 'Nastavení, kanály a aplikace zůstávají uložené v tomto prohlížeči.', notkept: 'Tento prohlížeč ukládání nedovolil. Po zavření stránky se vše zapomene, zálohujte do souboru.',
+    backup: 'Zálohovat', restore: 'Obnovit', wipe: 'Smazat vše', sure: 'Smazat nastavení, kanály a aplikace emulovaného rádia?', 'not-a-backup': 'Tohle není záloha paměti rádia (2 MB).',
   },
   en: {
     on: 'Switch on', off: 'Switch off', clean: 'Clean shot', air: 'Around the radio', signal: 'Signal on the air', battery: 'Battery',
@@ -16,6 +23,11 @@ const T = {
     about: 'About', limits: 'This runs the real firmware. The radio part and Bluetooth are only simulated: nothing is sent or received. Timing is not exact, so the emulator does not prove that a firmware is safe on a real radio.',
     credit: 'Firmware and instruction model:', running: 'Running', tx: 'Transmitting (simulated)', isoff: 'Off', stopped: 'The emulator stopped: ', loading: 'Loading the firmware…',
     failed: 'The emulator did not load: ', lang: 'Čeština', firmware: 'Firmware',
+    apps: 'Mini apps', find: 'Find an app', open: 'Open', install: 'Install and open', remove: 'Remove', tocaption: 'Use as caption', appfile: 'Add from a .bin file',
+    installed: 'installed', cannotopen: 'The app is in the radio but did not open. Try MENU, then APPS or BLUETOOTH.', added: 'Added: ',
+    'not-an-app': 'This is not a built mini app.', 'not-for-shelf': 'This app was not built for the outside flash of the radio.', 'no-room': 'No room left in the radio. Remove an app first.', 'too-many': 'The radio has 64 apps already and takes no more.',
+    memory: 'Memory of the radio', kept: 'Settings, channels and apps stay in this browser.', notkept: 'This browser did not allow storing. All is forgotten when the page is closed: make a backup file.',
+    backup: 'Back up', restore: 'Restore', wipe: 'Erase all', sure: 'Erase the settings, channels and apps of the emulated radio?', 'not-a-backup': 'This is not a backup of the radio\'s memory (2 MB).',
   },
 };
 const KEYS = [['MENU', 5, 'Enter'], ['▲', 6, 'ArrowUp'], ['▼', 7, 'ArrowDown'], ['EXIT', 8, 'Escape'],
@@ -23,9 +35,9 @@ const KEYS = [['MENU', 5, 'Enter'], ['▲', 6, 'ArrowUp'], ['▼', 7, 'ArrowDown
   ['V/M', 2, 'v'], ['A/B', 3, 'a'], ['LAMP', 4, 'l'], ['=', 0]];
 
 const $ = id => document.getElementById(id);
-const store = { get: k => { try { return localStorage.getItem('emulator.' + k); } catch { return null; } },
+const prefs = { get: k => { try { return localStorage.getItem('emulator.' + k); } catch { return null; } },
   set: (k, v) => { try { localStorage.setItem('emulator.' + k, v); } catch { /* private window */ } } };
-let lang = store.get('lang') || (/^(cs|sk)/.test(navigator.language) ? 'cs' : 'en');
+let lang = prefs.get('lang') || (/^(cs|sk)/.test(navigator.language) ? 'cs' : 'en');
 let emu = null, error = '';
 const t = k => T[lang][k];
 
@@ -72,7 +84,7 @@ for (const [id, bit] of [['ptta', 1], ['pttb', 2]]) {
   $(id).oncontextmenu = e => e.preventDefault();
 }
 
-const typing = e => e.target.matches('input:not([type=checkbox]), textarea');
+const typing = e => e.target.matches('input:not([type=checkbox], [type=range]), textarea');
 const down = new Map();                         // physical key -> the radio's key, so letting go matches
 document.addEventListener('keydown', e => {
   if (typing(e) || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -103,12 +115,106 @@ function battery() {
   $('volts').textContent = v.toLocaleString(lang, { minimumFractionDigits: 1 }) + ' V';
   if (emu) emu.battery(v);
 }
+/* ---- mini apps ---- */
+let apps = [], chosen = null;
+const note = s => { $('appnote').textContent = s; $('appnote').hidden = !s; };
+const why = e => t(e.message) || e.message;
+
+function showApps() {
+  if (!emu) return;
+  const here = new Map(shelf.list(emu.ext).map(a => [a.name, a]));
+  // those added from a file are not in the list the page came with
+  const all = [...apps, ...[...here.values()].filter(a => !apps.some(b => b.name === a.name)).map(a => ({ name: a.name, title: a.name, ver: a.ver, text: '', warn: '' }))];
+  const q = $('find').value.trim().toLowerCase();
+  $('applist').replaceChildren(...all.filter(a => !q || `${a.name} ${a.title} ${a.text} ${a.cat}`.toLowerCase().includes(q)).map(a => {
+    const li = document.createElement('li'), b = document.createElement('button'), s = document.createElement('span');
+    b.append(a.title, s);
+    if (here.has(a.name)) { s.textContent = t('installed'); s.className = 'in'; }
+    b.setAttribute('aria-pressed', a.name === chosen?.name);
+    b.onclick = () => { chosen = a; note(''); showApps(); };
+    li.append(b);
+    return li;
+  }));
+  chosen = all.find(a => a.name === chosen?.name) || null;
+  $('app').hidden = !chosen;
+  if (!chosen) return;
+  $('appname').textContent = chosen.title;
+  $('appver').textContent = [chosen.ver, chosen.author].filter(Boolean).join(', ');
+  $('apptext').textContent = chosen.text;
+  $('appwarn').textContent = chosen.warn;
+  $('appopen').textContent = t(here.has(chosen.name) ? 'open' : 'install');
+  $('appremove').hidden = !here.has(chosen.name);
+}
+function start() {                              // on again after a change of the outside flash, up to its main screen
+  emu.pass(4000);
+  keep(true);
+  showApps();
+}
+$('find').oninput = showApps;
+$('appopen').onclick = async () => {
+  note('');
+  try {
+    if (!shelf.list(emu.ext).some(a => a.name === chosen.name)) {
+      const bin = await load('apps/' + chosen.file);
+      emu.change(x => shelf.put(x, bin));
+      start();
+    } else if (emu.state !== 'on') { emu.powerOn(); emu.pass(4000); }
+    if (!emu.openApp(chosen.name)) note(t('cannotopen'));
+  } catch (e) { note(why(e)); }
+};
+$('appremove').onclick = () => { note(''); emu.change(x => shelf.remove(x, chosen.name)); start(); };
+$('appcaption').onclick = () => { $('title').value = chosen.title; $('text').value = chosen.text.slice(0, 240).replace(/([.!?]) [^.!?]*$/, '$1'); caption(); };
+$('appfile').onclick = () => $('appfileinput').click();
+$('appfileinput').onchange = async () => {
+  const f = $('appfileinput').files[0];
+  $('appfileinput').value = '';
+  if (!f || !emu) return;
+  try {
+    const bin = new Uint8Array(await f.arrayBuffer());
+    shelf.look(bin);                            // before anything is changed
+    const name = emu.change(x => shelf.put(x, bin));
+    chosen = { name };
+    start();
+    note(t('added') + name);
+  } catch (e) { note(why(e)); }
+};
+
+/* ---- the radio's memory in this browser ---- */
+let stored = true, seen = 0, changedAt = 0;
+function keep(now) {
+  const w = emu.writes, time = performance.now();
+  if (w !== seen) { seen = w; changedAt = time; }
+  if (!now && (!changedAt || time - changedAt < 800)) return;
+  changedAt = 0;
+  store.save(emu.flash()).then(() => { if (!stored) { stored = true; words(); } }, () => { if (stored) { stored = false; words(); } });
+}
+$('backup').onclick = async () => {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(await store.toFile(emu.ext));
+  a.download = `uv5r-mini-${new Date().toISOString().slice(0, 10)}.bin.gz`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+};
+function replace(flash) { emu.reset(flash); emu.powerOn(); start(); }
+$('restore').onclick = () => $('restoreinput').click();
+$('restoreinput').onchange = async () => {
+  const f = $('restoreinput').files[0];
+  $('restoreinput').value = '';
+  if (!f || !emu) return;
+  try { replace({ ext: await store.fromFile(f) }); } catch (e) { alert(e.message === 'not-a-backup' ? t('not-a-backup') : why(e)); }
+};
+$('wipe').onclick = () => { if (emu && confirm(t('sure'))) replace(null); };
+
 function words() {
   document.documentElement.lang = lang;
   for (const e of document.querySelectorAll('[data-t]')) e.textContent = t(e.dataset.t);
   $('clean').textContent = t('clean');
   $('lang').textContent = t('lang');
   $('version').textContent = emu ? `${t('firmware')} ${emu.pack.commit}.` : '';
+  $('find').placeholder = t('find');
+  $('find').setAttribute('aria-label', t('find'));
+  $('memorytext').textContent = t(stored ? 'kept' : 'notkept');
+  showApps();
   battery();
 }
 $('clean').onclick = clean;
@@ -117,7 +223,7 @@ $('battery').oninput = battery;
 $('signal').onchange = () => emu && emu.signal($('signal').checked ? 1 : 0);
 $('showkeys').onchange = () => $('radio').classList.toggle('showkeys', $('showkeys').checked);
 $('showkeys').onchange();
-$('lang').onclick = () => { lang = lang === 'cs' ? 'en' : 'cs'; store.set('lang', lang); words(); };
+$('lang').onclick = () => { lang = lang === 'cs' ? 'en' : 'cs'; prefs.set('lang', lang); words(); };
 $('power').onclick = () => { if (emu) { if (emu.state === 'on') emu.powerOff(); else emu.powerOn(); } };
 
 /* ---- the screen and the clock ---- */
@@ -126,6 +232,7 @@ let before = 0;
 function frame(now) {
   if (emu) {
     emu.run(Math.min(now - before, 100));       // after a pause the radio goes on from where it was
+    keep(false);
     emu.draw(image.data);
     ctx.putImageData(image, 0, 0);
     const l = emu.lights;
@@ -144,10 +251,15 @@ function frame(now) {
 words();
 caption();
 requestAnimationFrame(frame);
-const load = async f => { const r = await fetch(f); if (!r.ok) throw new Error(`${f} (${r.status})`); return new Uint8Array(await r.arrayBuffer()); };
+const load = async f => { if (window.FILES) return Uint8Array.from(atob(window.FILES[f]), c => c.charCodeAt(0)); const r = await fetch(f); if (!r.ok) throw new Error(`${f} (${r.status})`); return new Uint8Array(await r.arrayBuffer()); };
 try {
   const [wasm, pack, bin] = await Promise.all(['emu.wasm', 'fw/firmware.json', 'fw/firmware.bin'].map(load));
-  emu = await Emulator.create(wasm, JSON.parse(new TextDecoder().decode(pack)), bin);
+  const read = b => JSON.parse(new TextDecoder().decode(b));
+  let flash = null;
+  try { flash = await store.load(); } catch { stored = false; }
+  emu = await Emulator.create(wasm, read(pack), bin, flash);
+  seen = emu.writes;
+  apps = read(await load('apps/index.json'));
   window.emulator = emu;                        // for the browser's console and tests/page_test.cjs
   emu.signal($('signal').checked ? 1 : 0);
   words();

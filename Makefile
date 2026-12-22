@@ -1,8 +1,10 @@
 # make             the emulator's core as WebAssembly (needs clang and wasm-ld)
 # make firmware    Open UV-5R Mini built and packed into web/fw (needs OPEN and TOOLCHAIN)
+# make apps        the mini apps built into web/apps (needs APPS, OPEN and TOOLCHAIN)
 # make check       the tests that need no radio firmware; make check-boot: the one that does
 # make serve       the page on http://localhost:8080
 ISA       ?= ../pi32v2-isa
+APPS      ?= ../UV-5R-Mini-Apps
 OPEN      ?= ../Open-UV5R-Mini
 TOOLCHAIN ?= ../pi32v2-llvm/bin
 CLANG     ?= clang
@@ -19,6 +21,9 @@ firmware:
 	$(MAKE) -C $(OPEN) TOOLCHAIN=$(abspath $(TOOLCHAIN)) BUILD=build/fw
 	python3 tools/pack.py --build $(OPEN)/build/fw --nm $(TOOLCHAIN)/llvm-nm --commit $$(git -C $(OPEN) rev-parse --short HEAD) -o web/fw
 
+apps:
+	node tools/apps.mjs --apps $(APPS) --open $(OPEN) --llvm $(TOOLCHAIN)/..
+
 check:
 	python3 tools/gen_isa.py --isa $(ISA) --check
 	python3 tests/insn_test.py --isa $(ISA) --n 12
@@ -29,4 +34,4 @@ check-boot:
 serve: web/emu.wasm
 	python3 -m http.server -d web 8080
 
-.PHONY: all firmware check check-boot serve
+.PHONY: all firmware apps check check-boot serve

@@ -1,65 +1,70 @@
-// The page's own radio (web/emulator.js, web/emu.wasm) in Node: it starts, shows its main screen, takes keys and PTT.
-//   node tests/web_test.mjs [folder for the pictures]
-import fs from 'node:fs';
-import zlib from 'node:zlib';
-import { Emulator } from '../web/emulator.js';
+// The page's own radio (web/emulator.js, web/emu.wasm) in Node: it starts, takes keys and PTT, keeps its settings over a
+// restart of the page, and its apps can be put in, changed and taken out. Pictures go into build/.
+//   node tests/web_test.mjs
+import { radio, file, check, end } from './radio.mjs';
+import * as shelf from '../web/shelf.js';
 
-const at = f => new URL('../web/' + f, import.meta.url);
-const e = await Emulator.create(fs.readFileSync(at('emu.wasm')), JSON.parse(fs.readFileSync(at('fw/firmware.json'))), fs.readFileSync(at('fw/firmware.bin')));
-e.battery(8.1);
-const out = process.argv[2];
-let bad = 0, wall = Date.now(), last = '';
-const check = (what, ok) => { console.log((ok ? 'ok    ' : 'FAIL  ') + what); bad += !ok; };
-
-function png(rgba) {
-  const rows = Buffer.alloc(128 * 385);
-  for (let y = 0; y < 128; y++) for (let x = 0; x < 128; x++) for (let k = 0; k < 3; k++) rows[y * 385 + 1 + x * 3 + k] = rgba[(y * 128 + x) * 4 + k];
-  const chunk = (t, d) => {
-    const b = Buffer.concat([Buffer.from(t), d]), n = Buffer.alloc(4), c = Buffer.alloc(4);
-    n.writeUInt32BE(d.length); c.writeUInt32BE(zlib.crc32(b));
-    return Buffer.concat([n, b, c]);
-  };
-  const h = Buffer.from([0, 0, 0, 128, 0, 0, 0, 128, 8, 2, 0, 0, 0]);
-  return Buffer.concat([Buffer.from('89504e470d0a1a0a', 'hex'), chunk('IHDR', h), chunk('IDAT', zlib.deflateSync(rows)), chunk('IEND', Buffer.alloc(0))]);
-}
-
-function shot(name) {
-  const rgba = new Uint8ClampedArray(128 * 128 * 4);
-  e.draw(rgba);
-  if (out) fs.writeFileSync(out + '/' + name + '.png', png(rgba));
-  const t = Buffer.from(rgba).toString('base64'), changed = t !== last;
-  last = t;
-  return { changed, lit: rgba.some((v, k) => k % 4 < 3 && v) };
-}
-
-const pass = ms => { for (let t = 0; t < ms; t += 16) e.run(16); };
-const press = k => { e.key(k); pass(80); e.keyUp(); pass(250); };
-
-pass(4000);
-check('it starts and lights its display', e.state === 'on' && shot('main').lit);
-press(10); press(11);
-check('two digits change the screen', shot('digits').changed);
-press(8);
-pass(300);
-press(5);
-check('MENU opens the menu', shot('menu').changed);
-press(7);
-check('DOWN moves in it', shot('menu-down').changed);
-press(8); press(8);
-pass(500);
-e.signal(1); pass(800);
+let e = await radio(), last = '';
+const changed = name => { const s = e.shot(name), c = s !== last; last = s; return c; };
+e.pass(4000);
+check('it starts and lights its display', e.state === 'on' && e.lights.back && e.where().includes('screen MAIN'));
+changed('main');
+e.tap('2'); e.tap('3');
+check('two digits change the screen', changed('digits'));
+e.tap('EXIT');
+e.tap('MENU');
+check('MENU opens the menu', changed('menu') && e.where().includes('screen MENU'));
+e.tap('DOWN');
+check('DOWN moves in it', changed('menu-down'));
+e.home();
+e.signal(1); e.pass(800);
 check('a signal opens the squelch: the green LED', e.lights.green);
-shot('receive');
-e.signal(0); pass(800);
+changed('receive');
+e.signal(0); e.pass(800);
 check('and it goes out again', !e.lights.green);
-e.ptt(1); pass(700);
+e.ptt(1); e.pass(700);
 check('PTT-A transmits', e.transmits);
-shot('transmit');
-e.ptt(0); pass(700);
+changed('transmit');
+e.ptt(0); e.pass(700);
 check('and stops', !e.transmits);
-const t0 = Date.now(), m0 = e.ms;
-pass(20000);
-console.log('speed: %f times real time; %s', ((e.ms - m0) / (Date.now() - t0)).toFixed(1), e.message || 'no fault');
+
+const shows = f => (e.ask('!screen') || []).some(l => l.replace(/[ |]/g, '').includes(f));
+for (const k of '144800') e.tap(k);
+e.pass(3000);
+check('a typed frequency is on the display', shows('144.80000'));
+e = await radio(e.flash());
+e.pass(4000);
+check('it is there again after the page was closed', shows('144.80000'));
+e = await radio({ ...e.flash(), firmware: 'another' });
+e.pass(4000);
+check('and with another firmware', shows('144.80000'));
+e = await radio();
+e.pass(4000);
+check('a new radio has the first settings', shows('145.50000') && shows('433.50000') && !shows('144.80000'));
+
+const put = n => e.change(x => shelf.put(x, file(`apps/${n}.bin`)));
+const names = () => shelf.list(e.ext).map(a => a.name).join();
+for (const n of ['okfreq', 'krystal', 'meener', 'kiss_tnc']) put(n);
+check('four apps: ' + names(), names() === 'OK FREQS,KRYSTAL,MEENER,KISS TNC');
+put('krystal');
+check('the same one again stays one, with its number', shelf.list(e.ext).filter(a => a.name === 'KRYSTAL' && a.id === 31).length === 1 && shelf.list(e.ext).length === 4);
+e.pass(4000);
+for (const n of ['OK FREQS', 'KRYSTAL', 'MEENER', 'KISS TNC']) {
+  const ok = e.openApp(n);
+  e.pass(1000);
+  const w = e.where();
+  check(n + ' opens from the menu', ok && (!w || w.includes('app ' + n.replace(' ', '_'))));
+}
+e.home();
+e.change(x => shelf.remove(x, 'MEENER'));
+e.pass(4000);
+check('one taken out: ' + names(), names() === 'OK FREQS,KRYSTAL,KISS TNC' && !e.openApp('MEENER') && e.openApp('KISS TNC'));
+let refused = 0;
+for (const b of [new Uint8Array(10), new Uint8Array(5000), file('fw/firmware.bin')]) try { shelf.put(e.ext, b); } catch { refused++; }
+check('what is not an app is refused', refused === 3);
+
+const t = Date.now(), m = e.ms;
+e.pass(20000);
+console.log('speed: %f times real time', ((e.ms - m) / (Date.now() - t)).toFixed(1));
 check('it still runs', e.state === 'on');
-console.log('%d s', (Date.now() - wall) / 1000);
-process.exit(bad ? 1 : 0);
+end();

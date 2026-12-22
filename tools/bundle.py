@@ -4,9 +4,9 @@
     python3 tools/bundle.py
 """
 import base64
+import glob
 import json
 import os
-import re
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 WEB = os.path.join(ROOT, 'web')
@@ -16,14 +16,19 @@ def text(name):
     return open(os.path.join(WEB, name), encoding='utf-8').read()
 
 
+def b64(name):
+    return base64.b64encode(open(os.path.join(WEB, name), 'rb').read()).decode()
+
+
 def main():
-    files = {n: base64.b64encode(open(os.path.join(WEB, n), 'rb').read()).decode() for n in ('emu.wasm', 'fw/firmware.json', 'fw/firmware.bin')}
-    app, n = re.subn(r"const load = async .*\n", lambda m: 'const FILES = %s;\nconst load = f => Uint8Array.from(atob(FILES[f]), c => c.charCodeAt(0));\n' % json.dumps(files), text('app.js'))
-    assert n == 1
-    app = re.sub(r"import .* from './emulator.js';\n", '', app)
-    js = re.sub(r'^export ', '', text('emulator.js'), flags=re.M) + app
-    page = text('index.html').replace('<link rel="stylesheet" href="style.css">', '<style>\n%s</style>' % text('style.css'))
-    page = page.replace('<script type="module" src="app.js"></script>', '<script type="module">\n%s</script>' % js)
+    names = ['emu.wasm', 'fw/firmware.json', 'fw/firmware.bin'] + sorted(os.path.relpath(f, WEB).replace(os.sep, '/') for f in glob.glob(os.path.join(WEB, 'apps', '*')))
+    # the modules by an import map, the files (what the page would fetch) in window.FILES
+    modules = {'./' + m: 'data:text/javascript;base64,' + b64(m) for m in ('emulator.js', 'shelf.js', 'store.js')}
+    page = text('index.html')
+    for old, new in (('<link rel="stylesheet" href="style.css">', '<style>\n%s</style>\n<script type="importmap">%s</script>' % (text('style.css'), json.dumps({'imports': modules}))),
+                     ('<script type="module" src="app.js"></script>', '<script>window.FILES = %s;</script>\n<script type="module">\n%s</script>' % (json.dumps({n: b64(n) for n in names}), text('app.js')))):
+        assert page.count(old) == 1, old
+        page = page.replace(old, new)
     out = os.path.join(ROOT, 'build', 'emulator.html')
     os.makedirs(os.path.dirname(out), exist_ok=True)
     open(out, 'w', encoding='utf-8').write(page)

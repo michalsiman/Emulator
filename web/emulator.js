@@ -1,16 +1,37 @@
 // The emulated radio: web/emu.wasm (core/) with a firmware image in it. No page here, so Node can run it too.
 
 export const LCD = 128;
+const EXT_LEN = 0x200000, NOR_LEN = 0x100000;
 const STRIDE = 162, LEFT = 32;                  // the panel's picture memory; the glass shows columns 32..159
+
+// What a new radio has in its outside flash, as far as the firmware needs it: it saves the VFOs only where it finds some.
+// Made up here from the layout in src/store/settings.h, not taken from a radio. A: 145.500, B: 433.500 MHz.
+function factory(ext) {
+  const slot = (at, bytes) => {                 // with the CRC-16/XMODEM of its bytes after them
+    let c = 0;
+    for (const x of bytes) {
+      c ^= x << 8;
+      for (let k = 0; k < 8; k++) c = (c & 0x8000 ? c << 1 ^ 0x1021 : c << 1) & 0xFFFF;
+    }
+    ext.set([...bytes, c & 255, c >> 8], at);
+  };
+  const vfo = f => { const r = new Array(32).fill(0); [...String(f).padStart(8, '0')].forEach((d, k) => r[k] = +d); r[19] = 4; r[31] = 0xA3; return r; };
+  slot(0x8010, [...vfo(14550000), ...vfo(43350000)]);
+  const set = new Array(0x5E).fill(0);
+  // squelch, power save, backlight, dual watch, transmit limit, beep, scan mode, side, both in VFO mode, menu exit
+  for (const [k, v] of [[0, 3], [1, 1], [3, 3], [4, 1], [5, 8], [6, 1], [10, 1], [0x18, 1], [0x1A, 0x11], [0x21, 1]]) set[k] = v;
+  slot(0x9010, set);
+}
 
 export class Emulator {
   // wasm: the bytes of emu.wasm; pack: firmware.json; image: firmware.bin
-  static async create(wasm, pack, image) {
+  // flash: what flash() gave before, or null for a radio as new
+  static async create(wasm, pack, image, flash = null) {
     const { instance } = await WebAssembly.instantiate(wasm, {});
-    return new Emulator(instance.exports, pack, image);
+    return new Emulator(instance.exports, pack, image, flash);
   }
 
-  constructor(x, pack, image) {
+  constructor(x, pack, image, flash) {
     this.x = x;
     this.pack = pack;
     const ids = {};
@@ -19,10 +40,48 @@ export class Emulator {
       if (!(name in ids) || !x.emu_hook(at, ids[name], system)) throw new Error('firmware.json: ' + name);
     }
     pack.ramfuncEnd.forEach((end, k) => x.emu_ramfunc_end(k, end));
-    this.bytes.fill(0xFF, x.emu_ext(), x.emu_ext() + 0x200000);
-    this.bytes.set(image, x.emu_nor() + 0x4100);
-    x.emu_install(image.length);
+    this.image = image;
+    this.reset(flash);
     this.powerOn();
+  }
+
+  // Both flash chips as new, or as they were. The chip inside the processor holds the firmware: it is taken only when it
+  // was kept with this same firmware. The outside one holds settings, channels and apps.
+  reset(flash = null) {
+    const { x } = this;
+    this.ext.fill(0xFF);
+    if (flash) this.ext.set(flash.ext.subarray(0, EXT_LEN));
+    else factory(this.ext);
+    if (flash?.nor && flash.firmware === this.firmware) this.nor.set(flash.nor);
+    else {
+      this.nor.fill(0xFF);
+      this.nor.set(this.image, 0x4100);
+      x.emu_install(this.image.length);
+    }
+    this.kept = this.writes;
+  }
+
+  get firmware() { return this.pack.commit + '-' + this.image.length; }
+  get ext() { return this.bytes.subarray(this.x.emu_ext(), this.x.emu_ext() + EXT_LEN); }
+  get nor() { return this.bytes.subarray(this.x.emu_nor(), this.x.emu_nor() + NOR_LEN); }
+  get writes() { return this.x.emu_nor_writes() + this.x.emu_ext_writes(); }
+
+  // A copy of both chips, to keep
+  flash() { return { firmware: this.firmware, ext: this.ext.slice(), nor: this.nor.slice() }; }
+
+  // Work on the outside flash with the radio off, then on again, as after an update
+  change(f) {
+    const r = f(this.ext);
+    this.powerOn();
+    return r;
+  }
+
+  // The programming cable: text or bytes in; what the radio sent since the last time comes back
+  cable(data = '') {
+    const b = typeof data === 'string' ? new TextEncoder().encode(data) : data;
+    for (const c of b) this.x.emu_uart_put(c);
+    const n = this.x.emu_uart_take(), at = this.x.emu_uart_out();
+    return String.fromCharCode(...this.bytes.subarray(at, at + n));
   }
 
   get bytes() { return new Uint8Array(this.x.memory.buffer); }
@@ -47,6 +106,67 @@ export class Emulator {
     if (r === 2) this.powerOn();                // the firmware restarted the chip
     if (r === 3) this.state = 'stopped';
     if (r === 4) this.state = 'off';            // it let go of its own power latch
+  }
+
+  // The next ones let the radio's time pass by themselves, faster than real time.
+  pass(ms) { for (let t = 0; t < ms && this.state === 'on'; t += 16) this.run(16); }
+
+  press(code, held = 80) {
+    this.key(code);
+    this.pass(held);
+    this.keyUp();
+    this.pass(250);
+  }
+
+  // A line for the firmware's cable commands ("!state", "!screen"): the lines it answers, or null when it does not
+  // answer (an app has the cable)
+  ask(line) {
+    this.cable();
+    this.cable(line + '\r\n');
+    let got = '';
+    for (let n = 0; n < 100 && !/^@(ok|err)/m.test(got); n++) {
+      this.pass(16);
+      got += this.cable();
+    }
+    return /^@ok/m.test(got) ? got.split(/\r?\n/).filter(l => l && !/^@ok/.test(l)).map(l => l.replace(/^@/, '')) : null;
+  }
+
+  // Back to the main screen. An app that has the cable does not answer: EXIT alone has to do.
+  home() {
+    for (let k = 0; k < 8; k++) {
+      if (/screen MAIN/.test(this.ask('!state') || '')) return true;
+      this.press(8);
+    }
+    return false;
+  }
+
+  // Opens an app from the radio's own menu: under APPS, or BLUETOOTH. false: it is not there, or something is in the way.
+  openApp(name) {
+    const MENU = 5, DOWN = 7, digit = [16, 9, 10, 11, 13, 14, 15, 17, 18, 19];
+    const rows = () => (this.ask('!screen') || []).map(l => /^\w\w\|(.*)\|$/.exec(l)?.[1].trim() || '');
+    const go = number => {                      // the menu from its start, at that item
+      if (!this.home()) return;
+      this.press(MENU);
+      for (const c of number) this.press(digit[+c]);
+      this.pass(1500);
+    };
+    if (!this.home()) return false;
+    this.press(MENU);
+    const parts = rows().map(l => /^(?:APPS|BLUETOOTH) +(\d+)-(\d+)/.exec(l)).filter(Boolean);
+    for (const [, from, to] of parts) {
+      go(from);
+      for (let n = +from; n <= +to; n += 6) {
+        const at = rows().map(l => /^(\d+) (.+)$/.exec(l)).find(m => m && m[2].trim() === name)?.[1];
+        if (at) {
+          go(at);
+          this.press(MENU);
+          return true;
+        }
+        for (let k = 0; k < 6; k++) this.press(DOWN);
+      }
+    }
+    this.home();
+    return false;
   }
 
   get message() { return this.text(this.x.emu_message()); }
