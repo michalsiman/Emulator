@@ -20,6 +20,11 @@ main { display: flex; min-height: 100vh; }
 #radio button { position: absolute; padding: 0; border: 0; background: none; color: transparent; font-size: 1px; cursor: pointer; touch-action: none; border-radius: calc(9 * var(--u)); }
 #radio button:focus-visible { outline: 3px solid #1467c4; outline-offset: 1px; }
 
+/* the display went dark by itself: beside it, or on it where there is no room; not in the clean shot or in videos */
+#dim { position: absolute; margin: 0; left: calc(100% + 14px); top: calc(205 * var(--u)); width: 190px; padding: 10px 14px; border-left: 4px solid var(--accent); border-radius: 6px; background: #192027; color: #e6ebef; font-size: 14px; line-height: 1.4; pointer-events: none; }
+#dim.over { left: calc(195 * var(--u)); top: calc(307 * var(--u)); transform: translate(-50%, -50%); width: calc(205 * var(--u)); padding: 8px 10px; }
+body.clean #dim { display: none; }
+
 #caption { width: min(400px, 34vw); align-self: center; }
 #caption strong { display: block; font-size: 34px; line-height: 1.2; text-wrap: balance; }
 #caption span { display: block; font-size: 20px; line-height: 1.5; margin-top: 14px; color: #38434b; white-space: pre-line; }

@@ -360,6 +360,7 @@ $('knob').onclick = $('power').onclick = () => { if (emu) { if (emu.state === 'o
 
 /* ---- the screen and the clock ---- */
 const ctx = $('lcd').getContext('2d'), image = ctx.createImageData(LCD, LCD);
+let darkSince = 0;
 let before = 0;
 function frame(now) {
   if (emu) {
@@ -378,6 +379,13 @@ function frame(now) {
   const s = error ? t('failed') + error : !emu ? t('loading') : emu.state === 'off' ? t('isoff') : emu.state === 'stopped' ? t('stopped') + emu.message
     : emu.transmits ? t('tx') : t('running');
   if ($('status').textContent !== s) $('status').textContent = s;
+  // the firmware puts its light out after a while, which looks like a radio that is off
+  const dark = !error && emu && emu.state === 'on' && !emu.lights.back, dim = $('dim');
+  darkSince = dark ? darkSince || performance.now() : 0;
+  const tell = dark && performance.now() - darkSince > 700 ? t('dim') : '';
+  if (dim.textContent !== tell) dim.textContent = tell;
+  dim.hidden = !tell;
+  if (tell) dim.classList.toggle('over', $('stage').getBoundingClientRect().right - $('radio').getBoundingClientRect().right < 214);
   const p = t(emu && emu.state === 'on' ? 'off' : 'on');
   if ($('power').textContent !== p) { $('power').textContent = $('knob').title = p; $('knob').setAttribute('aria-label', p); }
   requestAnimationFrame(frame);
