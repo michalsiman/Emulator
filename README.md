@@ -11,7 +11,8 @@ python3 -m http.server -d web 8080
 ```
 
 Then open <http://localhost:8080>. Opening `index.html` as a file does not work: the browser refuses to load the
-WebAssembly that way.
+WebAssembly that way. `python3 tools/bundle.py` makes `build/emulator.html`, the whole page in one file, which does open
+without a server (tested by `node tests/bundle_test.cjs`).
 
 | Key | Does |
 | --- | --- |
