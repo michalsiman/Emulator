@@ -2,7 +2,7 @@
 // drawn a little larger than it is, so that it can be read. Sizes are units: the radio is 378 wide and 820 high; the
 // antenna goes on above the picture. The maker's logo is not copied: the name plate has the firmware's name.
 
-export const W = 378, H = 820;
+export const W = 378, H = 820, TIP = 330;      // TIP: how far the whole antenna goes above that
 const FONT = 'system-ui, "Segoe UI", sans-serif';
 const GLASS = [73, 195, 244, 244], LCD = [83, 205, 224, 224];
 const LIT = '#ffb02e', ON_LIT = '#1a1204', BLUE = '#3f9be8';
@@ -104,12 +104,18 @@ function inside(ctx) {
   box(ctx, 160, 440, 70, 12, 2, '#d08a2c');
 }
 
-function still(ctx, skin, dark) {               // all that never changes
+function still(ctx, skin, dark, whole) {               // all that never changes
   const { clear } = skin, shell = clear ? ['#e3eaeed0', '#ffffffe0', '#c9d3d99a', '#c9d3d99a', '#fffffff0', '#cdd6dbd0'] : BLACK;
   const black = shade(ctx, 0, 0, W, 0, ...[0, 0.07, 0.13, 0.87, 0.94, 1].map((at, k) => [at, shell[k]]));
   // antenna, thick at its foot
   const round = (a, b) => shade(ctx, a, 0, b, 0, [0, '#0f1011'], [0.2, '#2c2e31'], [0.42, '#6b6e73'], [0.55, '#33353a'], [1, '#0c0d0e']);
-  path(ctx, c => { c.moveTo(63, 0); c.lineTo(145, 0); c.lineTo(156, 62); c.lineTo(52, 62); });
+  path(ctx, c => {
+    c.moveTo(63, 0);
+    if (whole) { c.lineTo(79, 16 - TIP); c.quadraticCurveTo(80, 2 - TIP, 95, 2 - TIP); c.lineTo(113, 2 - TIP); c.quadraticCurveTo(128, 2 - TIP, 129, 16 - TIP); }
+    c.lineTo(145, 0);
+    c.lineTo(156, 62);
+    c.lineTo(52, 62);
+  });
   ctx.fillStyle = round(52, 156);
   ctx.fill();
   box(ctx, 50, 60, 108, 74, 5, round(50, 158));
@@ -267,21 +273,23 @@ function side(ctx, name, x, y, w, h, down, show, skin) {
 }
 
 export class Radio {
-  // s: {lcd: a canvas of 128 x 128, held: a key code or null, ptt: 1 A, 2 B, lights, showkeys, skin: a name of SKINS, dark: on a dark ground}; its top left at x, y, k times as large
+  // s: {lcd: a canvas of 128 x 128, held: a key code or null, ptt: 1 A, 2 B, lights, showkeys, skin: a name of SKINS, dark: on a dark ground,
+  // whole: with all of the antenna, so TIP higher}; its top left at x, y, k times as large
   draw(ctx, x, y, k, s) {
-    const skin = SKINS[s.skin] || SKINS.green, now = [k, s.skin, !!s.dark].join();
+    const skin = SKINS[s.skin] || SKINS.green, up = s.whole ? TIP : 0, now = [k, s.skin, !!s.dark, up].join();
     if (this.now !== now) {
       this.now = now;
       this.layer = document.createElement('canvas');
       this.layer.width = Math.ceil(W * k);
-      this.layer.height = Math.ceil(H * k);
+      this.layer.height = Math.ceil((H + up) * k);
       const c = this.layer.getContext('2d');
       c.scale(k, k);
-      still(c, skin, s.dark);
+      c.translate(0, up);
+      still(c, skin, s.dark, s.whole);
     }
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.drawImage(this.layer, Math.round(x), Math.round(y));
-    ctx.setTransform(k, 0, 0, k, Math.round(x), Math.round(y));
+    ctx.setTransform(k, 0, 0, k, Math.round(x), Math.round(y) + up * k);
     const glow = (color, size, f) => { ctx.save(); if (color) { ctx.shadowColor = color; ctx.shadowBlur = size * k; } f(); ctx.restore(); };
     glow(s.lights.lamp && '#fff6cf', 34, () => {
       ctx.beginPath();

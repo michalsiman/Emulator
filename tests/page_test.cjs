@@ -49,6 +49,17 @@ const check = (what, ok) => { console.log((ok ? 'ok    ' : 'FAIL  ') + what); ba
   await p.screenshot({ path: out + '/clean.png' });
   await p.keyboard.up('ArrowDown');
   check('the clean shot hides the panel', !(await p.isVisible('#panel')));
+  await p.mouse.move(300, 300);
+  await p.mouse.move(320, 320);
+  await p.waitForTimeout(600);
+  const seen = () => p.evaluate(() => +getComputedStyle(document.getElementById('back')).opacity);
+  check('moving the mouse shows the way back', await seen() > 0.9);
+  await p.waitForTimeout(3000);
+  check('it leaves the picture by itself', await seen() < 0.05);
+  await p.click('#back');
+  check('and brings the panel back', await p.isVisible('#panel') && !(await p.isVisible('#back')));
+  await p.keyboard.press('f');
+  check('F does it too', !(await p.isVisible('#panel')));
   await p.keyboard.press('f');
   await key('Escape'); await key('Escape');
   await p.keyboard.down(' ');

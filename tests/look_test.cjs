@@ -31,6 +31,9 @@ const check = (what, ok) => { console.log((ok ? 'ok    ' : 'FAIL  ') + what); ba
   await p.selectOption('#size', 'small');
   const small = await box();
   check(`small is half: ${big.width.toFixed(1)} x ${big.height.toFixed(1)}, ${small.width.toFixed(1)} x ${small.height.toFixed(1)}`, Math.abs(big.width / small.width - 2) < 0.01 && Math.abs(big.height / small.height - 2) < 0.01);
+  const at = await p.locator('#picture').boundingBox(), stage = await p.locator('#stage').boundingBox();
+  const off = [at.x + at.width / 2 - stage.x - stage.width / 2, at.y + at.height / 2 - stage.y - stage.height / 2];
+  check(`and in the middle, all of it in view (off by ${off.map(v => v.toFixed(0))})`, off.every(v => Math.abs(v) < 12) && at.y >= 0 && at.y + at.height <= 800);
   await p.click('#keys button:text-is("MENU")', { delay: 80 });
   await p.waitForTimeout(300);
   check('its keys work', (await p.evaluate(() => (window.emulator.ask('!state') || []).join())).includes('screen MENU'));

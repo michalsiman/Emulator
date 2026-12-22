@@ -5,7 +5,7 @@ import { Speaker } from './audio.js';
 import { Air } from './air.js';
 import { T, best } from './lang.js';
 import { Scene, Recorder } from './scene.js';
-import { Radio, KEYS, PTT, KNOB, W, H } from './radio.js';
+import { Radio, KEYS, PTT, KNOB, W, H, TIP } from './radio.js';
 
 const SHORT = { MENU: 'Enter', '▲': 'ArrowUp', '▼': 'ArrowDown', EXIT: 'Escape', 'V/M': 'v', 'A/B': 'a', LAMP: 'l' };     // the others: their own character
 
@@ -81,7 +81,15 @@ document.addEventListener('keyup', e => {
 window.addEventListener('blur', () => { setPtt(1, false); setPtt(2, false); if (held !== null) release(held); down.clear(); });
 
 /* ---- the panel ---- */
-function clean() { document.body.classList.toggle('clean'); }
+let asleep = 0;
+function awake() {                              // the button that brings the panel back shows for a while
+  if (!document.body.classList.contains('clean')) return;
+  document.body.classList.add('awake');
+  clearTimeout(asleep);
+  asleep = setTimeout(() => document.body.classList.remove('awake'), 2500);
+}
+function clean() { document.body.classList.toggle('clean'); document.activeElement?.blur(); awake(); }
+for (const e of ['pointermove', 'pointerdown']) document.addEventListener(e, awake);
 function caption() {
   const c = $('caption');
   c.children[0].textContent = $('title').value;
@@ -221,11 +229,11 @@ const draw = () => scene.draw({ ...looks(), title: $('title').value, text: $('te
 const radio = new Radio(), picture = $('picture');
 let drawn = '';
 function show() {
-  const k = picture.clientHeight * devicePixelRatio / H, s = looks();
-  const now = [k, held, ptt, s.showkeys, s.skin, s.dark, ...Object.values(s.lights), emu && emu.state, emu && emu.x.emu_lcd_frames()].join();
+  const s = { ...looks(), whole: $('size').value === 'small' }, high = H + (s.whole ? TIP : 0), k = picture.clientHeight * devicePixelRatio / high;
+  const now = [k, held, ptt, s.showkeys, s.skin, s.dark, s.whole, ...Object.values(s.lights), emu && emu.state, emu && emu.x.emu_lcd_frames()].join();
   if (now === drawn || !k) return;
   drawn = now;
-  const w = Math.round(W * k), h = Math.round(H * k), c = picture.getContext('2d');
+  const w = Math.round(W * k), h = Math.round(high * k), c = picture.getContext('2d');
   if (picture.width !== w || picture.height !== h) { picture.width = w; picture.height = h; } else c.clearRect(0, 0, w, h);
   radio.draw(c, 0, 0, k, s);
 }
@@ -282,7 +290,7 @@ function words() {
   battery();
   onair();
 }
-$('clean').onclick = clean;
+$('clean').onclick = $('back').onclick = clean;
 $('title').oninput = $('text').oninput = caption;
 $('battery').oninput = battery;
 /* ---- what is on the air ---- */
