@@ -1,6 +1,7 @@
 :root {
   color-scheme: dark;
   --ground: #0b0f13; --panel: #192027; --line: #2d3843; --ink: #e6ebef; --soft: #9fadb9; --accent: #f2a93b;
+  --side: 350px;                                          /* the panel */
   --u: var(--large);
   --large: min(1.25px, calc((100vh - 16px) / 820));        /* the radio is 820 units high */
 }
@@ -23,15 +24,16 @@ main { display: flex; min-height: 100vh; }
 #caption strong { display: block; font-size: 34px; line-height: 1.2; text-wrap: balance; }
 #caption span { display: block; font-size: 20px; line-height: 1.5; margin-top: 14px; color: #38434b; white-space: pre-line; }
 
-#panel { width: 350px; flex: none; height: 100vh; overflow-y: auto; position: sticky; top: 0; background: var(--panel); border-left: 1px solid var(--line); padding: 20px; display: flex; flex-direction: column; gap: 16px; }
-h1 { font-size: 22px; margin: 0; }
+#panel { width: var(--side); flex: none; height: 100vh; overflow-y: auto; position: sticky; top: 0; background: var(--panel); border-left: 1px solid var(--line); padding: 20px; display: flex; flex-direction: column; gap: 16px; }
+#panel header, .col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+h1 { font-size: 22px; line-height: 1.2; margin: 0; white-space: nowrap; }
 #panel p { margin: 0; color: var(--soft); }
 #status { font-variant-numeric: tabular-nums; }
 .row { display: flex; gap: 8px; }
 .wide { flex: 1; }
 #panel button { min-height: 40px; background: #2a343e; color: var(--ink); border: 1px solid var(--line); border-radius: 6px; font: inherit; cursor: pointer; padding: 6px 10px; }
 #panel button:hover { background: #34404c; }
-fieldset { border: 1px solid var(--line); border-radius: 6px; padding: 10px 14px 14px; margin: 0; display: grid; gap: 10px; }
+fieldset { border: 1px solid var(--line); border-radius: 6px; padding: 10px 14px 14px; margin: 0; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
 legend { padding: 0 6px; color: var(--soft); }
 label { display: block; }
 label input:not([type=checkbox]), textarea { display: block; width: 100%; margin-top: 4px; font: inherit; color: var(--ink); background: var(--ground); border: 1px solid var(--line); border-radius: 4px; padding: 7px 9px; resize: vertical; }
@@ -68,6 +70,46 @@ a { color: var(--accent); }
 details .row { margin-top: 10px; flex-wrap: wrap; }
 input[type=search] { font: inherit; color: var(--ink); background: var(--ground); border: 1px solid var(--line); border-radius: 4px; padding: 7px 9px; width: 100%; }
 
+/* the guide: a card beside the panel, and a light on what it speaks of; the page under it can be used */
+#ring { position: fixed; z-index: 5; pointer-events: none; border: 3px solid var(--accent); border-radius: 12px; box-shadow: 0 0 0 200vmax #05080ba6; }
+#guide { position: fixed; z-index: 6; right: calc(var(--side) + 16px); bottom: 16px; width: min(340px, calc(100vw - var(--side) - 48px)); background: #f7f9fa; color: #12171b; border-radius: 10px; padding: 18px 20px; box-shadow: 0 10px 40px #0008; }
+#guide.first { right: calc(50vw + var(--side) / 2); bottom: 50vh; transform: translate(50%, 50%); width: min(440px, calc(100vw - 32px)); }
+#guide h2 { font-size: 20px; line-height: 1.25; margin: 0 0 8px; }
+#guide p { margin: 0; white-space: pre-line; }
+#guide .steps { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 16px; }
+#guide .steps span { margin-right: auto; color: #55616a; font-variant-numeric: tabular-nums; }
+#guide button { min-height: 40px; padding: 6px 12px; border: 1px solid #b9c3ca; border-radius: 6px; background: none; color: inherit; font: inherit; cursor: pointer; }
+#guide button[data-g=next] { background: #1f6f3a; border-color: #1f6f3a; color: #fff; font-weight: 600; }
+#guide button:focus-visible { outline: 3px solid #1467c4; }
+#guide [hidden] { display: none; }
+
+/* choices without words: colours, two sizes of the radio, sun and moon */
+.unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.choice { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.two .choice { justify-content: space-evenly; }
+.choice label { position: relative; display: grid; place-items: center; min-width: 40px; min-height: 44px; border-radius: 8px; border: 2px solid transparent; cursor: pointer; }
+.choice label:hover { background: #2a343e; }
+.choice label:has(:checked) { border-color: var(--accent); }
+.choice label:has(:focus-visible) { outline: 2px solid var(--ink); outline-offset: 2px; }
+.choice input:not([type=checkbox]) { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.two .choice label { min-width: 52px; min-height: 52px; }
+.dot { width: 30px; height: 30px; border-radius: 50%; border: 3px solid #050607; box-shadow: 0 0 0 1px #5b6771; }
+.dot.green { background: #a6df1c; }
+.dot.orange { background: #f8ae2b; }
+.dot.black { background: linear-gradient(135deg, #5a5e64, #17181a 60%); }
+.dot.grey { background: #94989d; }
+.dot.clear { border-color: #e8eef1; background: linear-gradient(135deg, #ffffffd9 0 32%, #7fa3b4 32% 46%, #ffffffb0 46% 58%, #3f6f86 58%); }
+.dot.camo { background: radial-gradient(circle at 25% 30%, #4c5a33 0 26%, transparent 27%), radial-gradient(circle at 78% 62%, #352f22 0 24%, transparent 25%), radial-gradient(circle at 38% 88%, #b1a878 0 26%, transparent 27%), radial-gradient(circle at 80% 14%, #4c5a33 0 20%, transparent 21%), #85815a; }
+.choice svg { fill: #c4ced6; display: block; }
+.choice svg .hole { fill: #192027; }
+.pane { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 6px; }
+.pane.light { background: linear-gradient(165deg, #f3f5f6, #c9d1d6); }
+.pane.dark { background: linear-gradient(165deg, #4a555e, #232b31); }
+.pane.light svg { fill: #b86a00; }
+.pane .line { stroke: #b86a00; stroke-width: 2.2; stroke-linecap: round; fill: none; }
+.pane.dark svg { fill: #f2e3a8; }
+
 /* how it looks: the radio at half its size, and a dark ground */
 body.small #radio { --u: calc(var(--large) / 2); }
 body.dark #stage { background: linear-gradient(165deg, #4a555e, #232b31); color: #f2f5f7; }
@@ -81,6 +123,19 @@ body.clean #panel { display: none; }
 body.clean #back { display: block; }
 body.clean.awake #back, #back:focus-visible { opacity: 1; }
 
+/* a wide window: the panel in two columns */
+@media (min-width: 1360px) {
+  :root { --side: 720px; }
+  #panel { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; align-items: start; gap: 12px 16px; padding: 14px 20px; }
+  .col { gap: 12px; }
+  #air .row button { padding: 6px 4px; }
+  #air { gap: 8px; }
+  #more { gap: 6px; }
+  #buttons { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #panel header { grid-column: 1 / -1; flex-direction: row; align-items: center; }
+  #panel header .line { margin-left: auto; }
+}
+
 @media (max-width: 820px) {
   :root { --large: min(1.05px, calc(100vw / 386)); }
   main { flex-direction: column; }
@@ -91,5 +146,7 @@ body.clean.awake #back, #back:focus-visible { opacity: 1; }
   #caption { width: 100%; max-width: 380px; padding: 0 16px; }
   #caption strong { font-size: 24px; }
   #caption span { font-size: 17px; margin-top: 6px; }
+  body.guided #panel { padding-bottom: 65vh; }
+  #guide, #guide.first { right: 8px; left: 8px; bottom: 8px; width: auto; transform: none; padding: 14px 16px; }
   #panel { width: 100%; height: auto; position: static; border-left: 0; border-top: 1px solid var(--line); }
 }

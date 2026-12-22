@@ -17,6 +17,7 @@ const check = (what, ok) => { console.log((ok ? 'ok    ' : 'FAIL  ') + what); ba
 
 async function one(browser, url, shape, size) {
   const p = await browser.newPage({ viewport: { width: 1280, height: 800 }, locale: 'cs-CZ' }), errors = [];
+  await p.addInitScript(() => localStorage.setItem('emulator.guide', 'seen'));
   p.on('pageerror', e => errors.push(e.message));
   await p.goto(url);
   await p.waitForFunction(() => window.emulator && window.emulator.ms > 3500, null, { timeout: 20000 });

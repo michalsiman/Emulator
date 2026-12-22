@@ -22,11 +22,17 @@
 
   <button id="back" data-t="back"></button>
   <aside id="panel">
-    <h1>Emulator</h1>
+    <header>
+    <h1>Open UV-5R Mini</h1>
     <p id="status" role="status"></p>
     <label class="line"><span data-t="language"></span> <select id="lang"></select></label>
 
-    <div class="row">
+    <button id="help" data-t="guide"></button>
+    </header>
+
+    <!-- two columns in a wide window: the radio itself, and what is done with it (app.js puts #air and #more where they belong) -->
+    <div class="col" id="colradio">
+    <div class="row" id="buttons">
       <button id="power" class="wide"></button>
       <button id="clean" class="wide"></button>
       <button id="sound" class="wide" aria-pressed="true"></button>
@@ -34,29 +40,30 @@
     </div>
     <p id="grabnote" role="status" hidden></p>
 
-    <fieldset>
-      <legend data-t="look"></legend>
-      <label class="line"><span data-t="color"></span>
-        <select id="color">
-          <option value="green" data-t="green"></option>
-          <option value="orange" data-t="orange"></option>
-          <option value="black" data-t="black"></option>
-          <option value="grey" data-t="grey"></option>
-          <option value="clear" data-t="clear"></option>
-          <option value="camo" data-t="camo"></option>
-        </select></label>
-      <label class="line"><span data-t="size"></span>
-        <select id="size">
-          <option value="large" data-t="large"></option>
-          <option value="small" data-t="small"></option>
-        </select></label>
-      <label class="line"><span data-t="ground"></span>
-        <select id="ground">
-          <option value="light" data-t="light"></option>
-          <option value="dark" data-t="dark"></option>
-        </select></label>
+    <fieldset id="look">
+      <legend class="unseen" data-t="look"></legend>
+      <div class="choice" role="radiogroup" id="color">
+          <label data-tip="green"><input type="radio" name="color" value="green"><i class="dot green"></i></label>
+          <label data-tip="orange"><input type="radio" name="color" value="orange"><i class="dot orange"></i></label>
+          <label data-tip="black"><input type="radio" name="color" value="black"><i class="dot black"></i></label>
+          <label data-tip="grey"><input type="radio" name="color" value="grey"><i class="dot grey"></i></label>
+          <label data-tip="clear"><input type="radio" name="color" value="clear"><i class="dot clear"></i></label>
+          <label data-tip="camo"><input type="radio" name="color" value="camo"><i class="dot camo"></i></label>
+      </div>
+      <div class="two">
+        <div class="choice" role="radiogroup" id="size">
+          <label data-tip="small"><input type="radio" name="size" value="small"><svg viewBox="0 0 21 36" width="12" height="20" aria-hidden="true"><path d="M4 1h4v7H4zM13 4h4v4h-4zM2 8h17v24a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3z"/><path class="hole" d="M5 12h11v9H5zM5 24h3v2H5zM9 24h3v2H9zM13 24h3v2h-3zM5 28h3v2H5zM9 28h3v2H9zM13 28h3v2h-3z"/></svg></label>
+          <label data-tip="large"><input type="radio" name="size" value="large"><svg viewBox="0 0 21 36" width="21" height="36" aria-hidden="true"><path d="M4 1h4v7H4zM13 4h4v4h-4zM2 8h17v24a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3z"/><path class="hole" d="M5 12h11v9H5zM5 24h3v2H5zM9 24h3v2H9zM13 24h3v2h-3zM5 28h3v2H5zM9 28h3v2H9zM13 28h3v2h-3z"/></svg></label>
+        </div>
+        <div class="choice" role="radiogroup" id="ground">
+          <label data-tip="light"><input type="radio" name="ground" value="light"><i class="pane light"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><circle cx="12" cy="12" r="5"/><path class="line" d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M4.6 19.4l2.1-2.1M17.3 6.7l2.1-2.1"/></svg></i></label>
+          <label data-tip="dark"><input type="radio" name="ground" value="dark"><i class="pane dark"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/></svg></i></label>
+        </div>
+      </div>
     </fieldset>
 
+    </div>
+    <div class="col" id="colwork">
     <fieldset id="apps">
       <legend data-t="apps"></legend>
       <input id="find" type="search" autocomplete="off">
@@ -76,7 +83,7 @@
       <input id="appfileinput" type="file" accept=".bin" hidden>
     </fieldset>
 
-    <fieldset>
+    <fieldset id="air">
       <legend data-t="air"></legend>
       <label class="check"><input type="checkbox" id="signal"> <span data-t="signal"></span></label>
       <label><span data-t="freq"></span>
@@ -100,14 +107,14 @@
         <input type="range" id="battery" min="6" max="8.4" step="0.1" value="8.1"></label>
     </fieldset>
 
-    <fieldset>
+    <fieldset id="captions">
       <legend data-t="captions"></legend>
       <label><span data-t="title"></span> <input id="title" maxlength="60" autocomplete="off"></label>
       <label><span data-t="text"></span> <textarea id="text" rows="3" maxlength="240"></textarea></label>
       <label class="check"><input type="checkbox" id="showkeys" checked> <span data-t="showkeys"></span></label>
     </fieldset>
 
-    <fieldset>
+    <fieldset id="video">
       <legend data-t="video"></legend>
       <label><span data-t="shape"></span>
         <select id="shape">
@@ -123,7 +130,8 @@
       </div>
     </fieldset>
 
-    <details>
+    <div class="col" id="more">
+    <details id="memory">
       <summary data-t="memory"></summary>
       <p id="memorytext"></p>
       <div class="row">
@@ -145,8 +153,23 @@
         <a href="https://github.com/jvitkauskas/pi32v2-isa">pi32v2-isa</a>,
         <a href="https://github.com/MegaTheLEGEND/UV-5R-Mini-Apps">UV-5R-Mini-Apps</a>. <span id="version"></span></p>
     </details>
+    </div>
+    <p id="github">GitHub: <a href="https://github.com/michalsiman/Emulator" target="_blank" rel="noopener">Emulator</a>,
+      <a href="https://github.com/MegaTheLEGEND/Open-UV5R-Mini" target="_blank" rel="noopener">Open UV-5R Mini</a></p>
+    </div>
   </aside>
 </main>
+<div id="ring" hidden></div>
+<section id="guide" role="dialog" aria-labelledby="guidehead" hidden>
+  <h2 id="guidehead" data-g="head"></h2>
+  <p data-g="text" aria-live="polite"></p>
+  <div class="steps">
+    <span data-g="count"></span>
+    <button data-g="skip"></button>
+    <button data-g="prev"></button>
+    <button data-g="next"></button>
+  </div>
+</section>
 <script type="module" src="app.js"></script>
 </body>
 </html>

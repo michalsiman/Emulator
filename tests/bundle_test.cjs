@@ -4,6 +4,7 @@ const path = require('path');
 (async () => {
   const browser = await chromium.launch();
   const p = await browser.newPage();
+  await p.addInitScript(() => localStorage.setItem('emulator.guide', 'seen'));
   await p.goto('file://' + path.join(__dirname, '..', 'build', 'emulator.html'));
   await p.waitForFunction(() => window.emulator && window.emulator.ms > 3500, null, { timeout: 20000 });
   const lcd = () => p.evaluate(() => document.getElementById('lcd').toDataURL());

@@ -58,6 +58,7 @@ without a server (tested by `node tests/bundle_test.cjs`).
 | `web/app.js`, `index.html`, `style.css` | the page |
 | `web/air.js` | the stations and packets around the radio |
 | `web/lang.js` | the page's words in 13 languages. The radio's display is the firmware's |
+| `web/guide.js` | the guide that opens on the first visit |
 | `web/audio.js` | the speaker |
 | `web/radio.js` | how the radio looks, on the page and in videos |
 | `web/scene.js` | the picture of a video: radio and caption; the recorder |
@@ -78,7 +79,8 @@ firmware, and `make apps` the mini apps: they need checkouts of Open UV-5R Mini 
 | `node tests/web_test.mjs` | the WebAssembly build: start, keys, menu, receiving, transmitting, kept settings, apps in and out |
 | `node tests/apps_test.mjs` | each app of `web/apps/`: opens from the menu, takes keys, closes |
 | `node tests/air_test.mjs` | what the radio receives: level, squelch, DTMF, the spectrum, packets in APRS and KISS TNC, a busy band |
-| `node tests/look_test.cjs` | the colours of the radio, half the size, the dark ground (needs Playwright) |
+| `node tests/look_test.cjs` | the colours of the radio, half the size, the dark ground, the panel in one and two columns (needs Playwright) |
+| `node tests/guide_test.cjs` | the guide for a first visit, on a desk and a phone (needs Playwright) |
 | `node tests/lang_test.cjs` | the languages: complete, chosen by the browser, nothing wider than the panel (needs Playwright) |
 | `node tests/video_test.cjs` | recording in Chromium: the three formats, played back: picture and sound (needs Playwright) |
 | `node tests/page_test.cjs` | the page in Chromium (needs Playwright) |

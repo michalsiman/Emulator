@@ -4,6 +4,7 @@ import * as store from './store.js';
 import { Speaker } from './audio.js';
 import { Air } from './air.js';
 import { T, best } from './lang.js';
+import { Guide } from './guide.js';
 import { Scene, Recorder } from './scene.js';
 import { Radio, KEYS, PTT, KNOB, W, H, TIP } from './radio.js';
 
@@ -62,11 +63,11 @@ for (const [id, bit] of [['ptta', 1], ['pttb', 2]]) {
   $(id).oncontextmenu = e => e.preventDefault();
 }
 
-const typing = e => e.target.matches('input:not([type=checkbox], [type=range]), textarea, select, video');
+const typing = e => e.target.matches('input:not([type=checkbox], [type=range], [type=radio]), textarea, select, video');
 const down = new Map();                         // physical key -> the radio's key, so letting go matches
 document.addEventListener('keydown', e => {
   if (typing(e) || e.ctrlKey || e.metaKey || e.altKey) return;
-  if (e.target.closest('#panel') && (e.key === 'Enter' || e.key === ' ')) return;
+  if (e.target.closest('#panel, #guide') && (e.key === 'Enter' || e.key === ' ')) return;
   if (e.key === ' ') { setPtt(1, true); e.preventDefault(); return; }
   const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
   if (k === 'f' && !e.repeat) { clean(); return; }
@@ -81,6 +82,17 @@ document.addEventListener('keyup', e => {
 window.addEventListener('blur', () => { setPtt(1, false); setPtt(2, false); if (held !== null) release(held); down.clear(); });
 
 /* ---- the panel ---- */
+// In two columns the surroundings stand under the radio's own settings, with the memory and the texts below; in one
+// column they come after the apps, and those at the end. They are moved, not only drawn elsewhere, so that Tab goes through the page in the order it is seen in.
+const twoColumns = matchMedia('(min-width: 1360px)');
+const columns = () => {
+  const [air, more, radio, work] = ['air', 'more', 'colradio', 'colwork'].map(id => document.getElementById(id));
+  if (twoColumns.matches) radio.append(air, more);
+  else { document.getElementById('apps').after(air); work.append(more, document.getElementById('github')); }
+};
+twoColumns.onchange = columns;
+columns();
+
 let asleep = 0;
 function awake() {                              // the button that brings the panel back shows for a while
   if (!document.body.classList.contains('clean')) return;
@@ -234,15 +246,16 @@ $('grab').onclick = async () => {
 /* ---- recording ---- */
 let scene = null, recorder = null;
 const say = s => { $('recnote').textContent = s; $('recnote').hidden = !s; };
-const looks = () => ({ lcd: $('lcd'), held, ptt, lights: emu ? emu.lights : {}, showkeys: $('showkeys').checked, skin: $('color').value, dark: $('ground').value === 'dark' });
+const picked = name => document.querySelector(`[name=${name}]:checked`)?.value;
+const looks = () => ({ lcd: $('lcd'), held, ptt, lights: emu ? emu.lights : {}, showkeys: $('showkeys').checked, skin: picked('color'), dark: picked('ground') === 'dark' });
 function look() {
-  document.body.classList.toggle('small', $('size').value === 'small');
-  document.body.classList.toggle('dark', $('ground').value === 'dark');
+  document.body.classList.toggle('small', picked('size') === 'small');
+  document.body.classList.toggle('dark', picked('ground') === 'dark');
 }
-for (const id of ['color', 'size', 'ground']) {
-  const was = prefs.get(id);
-  if ([...$(id).options].some(o => o.value === was)) $(id).value = was;
-  $(id).onchange = () => { prefs.set(id, $(id).value); look(); };
+for (const [name, first] of [['color', 'green'], ['size', 'large'], ['ground', 'light']]) {
+  const all = [...document.getElementsByName(name)];
+  (all.find(o => o.value === prefs.get(name)) || all.find(o => o.value === first)).checked = true;
+  for (const o of all) o.onchange = () => { prefs.set(name, o.value); look(); };
 }
 look();
 const draw = () => scene.draw({ ...looks(), title: $('title').value, text: $('text').value });
@@ -294,10 +307,16 @@ function recordLabel() {
   $('record').classList.toggle('on', !!recorder);
 }
 
+/* ---- the guide: by itself the first time, later from its button ---- */
+const guide = new Guide($('guide'), $('ring'), t, () => prefs.set('guide', 'seen'));
+$('help').onclick = () => guide.go(0);
+
 function words() {
   lang = choice === 'auto' ? best(navigator.languages || [navigator.language]) : choice;
   document.documentElement.lang = lang;
   for (const e of document.querySelectorAll('[data-t]')) e.textContent = t(e.dataset.t);
+  for (const e of document.querySelectorAll('[data-tip]')) { e.title = t(e.dataset.tip); e.firstElementChild.setAttribute('aria-label', e.title); }
+  for (const id of ['color', 'size', 'ground']) $(id).setAttribute('aria-label', t(id));
   $('clean').textContent = t('clean');
   $('lang').options[0].textContent = `${t('auto')} (${T[best(navigator.languages || [navigator.language])].name})`;
   $('version').textContent = emu ? `${t('firmware')} ${emu.pack.commit}.` : '';
@@ -305,6 +324,7 @@ function words() {
   $('sound').setAttribute('aria-pressed', speaker.on);
   $('save').textContent = t('saveas');
   recordLabel();
+  guide.words();
   $('find').placeholder = t('find');
   $('find').setAttribute('aria-label', t('find'));
   $('memorytext').textContent = t(stored ? 'kept' : 'notkept');
@@ -373,6 +393,7 @@ try {
   seen = emu.writes;
   air = new Air(emu);
   apps = read(await load('apps/index.json'));
+  if (prefs.get('guide') !== 'seen') guide.go(0);
   window.emulator = emu;                        // for the browser's console and tests/page_test.cjs
   air.busy = $('busy').checked;
   words();

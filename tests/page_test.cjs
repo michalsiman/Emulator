@@ -22,6 +22,7 @@ const check = (what, ok) => { console.log((ok ? 'ok    ' : 'FAIL  ') + what); ba
   const errors = [];
   const open = async (size, locale) => {
     const p = await browser.newPage({ viewport: size, deviceScaleFactor: 2, locale });
+    await p.addInitScript(() => localStorage.setItem('emulator.guide', 'seen'));
     p.on('pageerror', e => errors.push(e.message));
     p.on('console', m => m.type() === 'error' && !/favicon/.test(m.location().url) && errors.push(m.text()));
     await p.goto(url);
@@ -56,6 +57,7 @@ const check = (what, ok) => { console.log((ok ? 'ok    ' : 'FAIL  ') + what); ba
     return { w: b.width, h: b.height, same: one.every((v, k) => Math.abs(v - two[k]) < 2), lit: one.some((v, k) => k % 4 < 3 && v > 200) };
   });
   check(`the screenshot is in the clipboard: ${pasted.w} x ${pasted.h}`, pasted.w === 512 && pasted.h === 512 && pasted.same && pasted.lit);
+  check('the project on GitHub is in view', await p.isVisible('#github a[href="https://github.com/michalsiman/Emulator"]'));
   await p.click('#clean');
   await p.keyboard.down('ArrowDown');
   await p.waitForTimeout(150);
