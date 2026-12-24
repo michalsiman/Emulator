@@ -407,8 +407,6 @@ function words() {
   const version = emu ? `${t('firmware')} ${emu.pack.name} (${emu.pack.commit})` : '';
   $('version').textContent = version && version + '.';
   $('url').placeholder = 'https://github.com/…';
-  $('url').title = t('url');
-  $('url').setAttribute('aria-label', t('url'));
   $('fw').textContent = version;
   if (emu) $('fw').href = `https://github.com/MegaTheLEGEND/Open-UV5R-Mini/commit/${emu.pack.commit}`;
   $('sound').textContent = t(speaker.on ? 'soundon' : 'soundoff');

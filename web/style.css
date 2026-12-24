@@ -70,6 +70,7 @@ a { color: var(--accent); }
 #panel #updateall { background: #1f6f3a; border-color: #1f6f3a; color: #fff; font-weight: 600; }
 #panel button:disabled { opacity: .55; cursor: default; }
 #applist .new { color: #7fd18b; }
+#urllabel { font-weight: 600; margin-top: 4px; }
 #urlform input { flex: 1; min-width: 0; font: inherit; color: var(--ink); background: var(--ground); border: 1px solid var(--line); border-radius: 4px; padding: 7px 9px; }
 #panel #urlform { flex-wrap: nowrap; }
 #sources { list-style: none; margin: 0; padding: 0; }
@@ -148,7 +149,7 @@ body.clean.awake #back, #back:focus-visible { opacity: 1; }
   #air .row button { padding: 6px 4px; }
   #air { gap: 8px; }
   #more { gap: 6px; }
-  #applist { height: 180px; }
+  #applist { height: 146px; }
   #apps { gap: 8px; }
   #buttons { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   #panel header { grid-column: 1 / -1; flex-direction: row; align-items: center; }
