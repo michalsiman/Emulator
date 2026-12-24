@@ -59,6 +59,8 @@ without a server (tested by `node tests/bundle_test.cjs`).
 | `web/air.js` | the stations and packets around the radio |
 | `web/lang.js` | the page's words in 21 languages. The radio's display is the firmware's |
 | `.github/workflows/firmware.yml` | looks for a new firmware release once a day, builds and tests it, and proposes it as a pull request |
+| `web/sources.js` | apps from an address: a GitHub repository, a folder or file of one, a `.bin`, a page with links to them; and newer versions there |
+| `web/make/` | what an app's source is built with in the browser: the builder and the headers of Open UV-5R Mini, copied by `tools/builder.mjs`. The compiler (20 MB) is loaded from that project's page when it is first needed |
 | `web/guide.js` | the guide that opens on the first visit |
 | `web/icon.svg`, `icon.png`, `card.png` | the page's icon, and the picture for a link on Facebook and elsewhere. `node tools/pictures.cjs` makes the last two |
 | `web/audio.js` | the speaker |
@@ -83,6 +85,7 @@ firmware, and `make apps` the mini apps: they need checkouts of Open UV-5R Mini 
 | `node tests/air_test.mjs` | what the radio receives: level, squelch, DTMF, the spectrum, packets in APRS and KISS TNC, a busy band |
 | `node tests/look_test.cjs` | the colours of the radio, half the size, the dark ground, the panel in one and two columns (needs Playwright) |
 | `node tests/guide_test.cjs` | the guide for a first visit, on a desk and a phone (needs Playwright) |
+| `node tests/sources_test.cjs` | apps from an address: built, updated, what can't be read (GitHub is played, the compiler is real; needs Playwright) |
 | `node tests/lang_test.cjs` | the languages: complete, chosen by the browser, nothing wider than the panel (needs Playwright) |
 | `node tests/video_test.cjs` | recording in Chromium: the four formats, played back: picture and sound (needs Playwright) |
 | `node tests/page_test.cjs` | the page in Chromium (needs Playwright) |

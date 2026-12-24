@@ -1,5 +1,5 @@
 // What is on the air around the emulated radio: your own signal, a busy band of made-up stations, packets and DTMF.
-// Frequencies are in 10 Hz, as in the firmware. Nothing here is a real station: the call sign in packets is N0CALL.
+// Frequencies are in 10 Hz, as in the firmware. Nothing here is a real station: see station().
 
 export const OWN = 0;                           // the station you control
 const BUSY = 1;                                 // the others start here
@@ -53,7 +53,30 @@ export function fifo(f, twice, before = 8, after = 3) {
   return out;
 }
 
-const NEWS = ['!5005.00N/01425.00E>OPEN UV-5R MINI EMULATOR', '>TEST OF THE EMULATOR', '!5012.40N/01550.10E-HOME', '>73'];
+// Where made-up stations are: a prefix and a piece of its country, [south, north, west, east]. OK is there more often.
+const OK = ['OK', 49.0, 50.6, 13.0, 17.8];
+const LANDS = [OK, OK, OK, OK, ['OM', 48.2, 49.2, 17.5, 21.5], ['DL', 49.5, 53.0, 8.0, 12.0], ['SP', 50.5, 53.5, 16.5, 21.5], ['OE', 47.0, 48.2, 13.5, 16.0], ['HA', 46.5, 47.7, 17.5, 21.0], ['S5', 45.8, 46.4, 14.2, 15.8], ['9A', 45.3, 46.0, 15.5, 18.0]];
+// [symbol, SSID, comment, does it move]
+const KINDS = [['>', 9, 'EMULATED CAR', true], ['>', 9, '145.500 MHZ', true], ['[', 7, 'EMULATED WALK', true], ['b', 7, 'EMULATED BIKE', true], ['k', 9, 'EMULATED TRUCK', true], ['-', 0, 'EMULATED HOME', false], ['-', 1, 'QRV 145.500', false], ['#', 2, 'EMULATED DIGI', false], ['Y', 5, 'EMULATED BOAT', true]];
+
+const any = list => list[Math.floor(Math.random() * list.length)], between = (a, b) => a + Math.random() * (b - a);
+const degrees = (x, wide, plus, minus) => {     // 50.0833 -> 5005.00N
+  const all = Math.round(Math.abs(x) * 6000), d = Math.floor(all / 6000);
+  return String(d).padStart(wide, '0') + ((all - d * 6000) / 100).toFixed(2).padStart(5, '0') + (x < 0 ? minus : plus);
+};
+const letter = () => String.fromCharCode(65 + Math.floor(Math.random() * 26));
+
+// A station nobody has: a random place, and a call whose suffix begins with Q, which is not given to anybody (OK1QTR)
+export function station() {
+  const [land, s, n, w, e] = any(LANDS), [symbol, ssid, text, moves] = any(KINDS);
+  const call = land + (/\d$/.test(land) ? '' : 1 + Math.floor(Math.random() * 7)) + 'Q' + letter() + letter();
+  return { call: call + (ssid ? '-' + ssid : ''), lat: between(s, n), lon: between(w, e), symbol, text, moves };
+}
+// what it sends: its position, with course and speed when it moves
+export function position({ lat, lon, symbol, text, moves }) {
+  const three = x => String(Math.floor(x)).padStart(3, '0');
+  return `!${degrees(lat, 2, 'N', 'S')}/${degrees(lon, 3, 'E', 'W')}${symbol}${moves ? `${three(between(1, 360))}/${three(between(2, 50))}` : ''}${text}`;
+}
 
 export class Air {
   constructor(emu) {
@@ -62,6 +85,7 @@ export class Air {
     this.own = null;
     this.was = [];
     this.sent = 0;
+    this.regulars = Array.from({ length: 9 }, station);      // of the busy band: they are heard again and again
   }
 
   // Your own signal: {f, dbm, what, tone} or null
@@ -78,7 +102,7 @@ export class Air {
       if (now === was) return;
       this.was[k] = now;
       this.emu.station(BUSY + k, now ? f : 0, dbm, tone);
-      if (now && what === 'packet') this.packet(f, `N0CALL-${1 + this.sent % 9}`);
+      if (now && what === 'packet') this.packet(f, this.regulars[this.sent % this.regulars.length]);
     });
   }
 
@@ -88,10 +112,11 @@ export class Air {
     this.set(this.own);
   }
 
-  // A packet at the modem; only a receiver on f takes it (0: any)
-  packet(f, from = 'N0CALL-7', text = NEWS[this.sent % NEWS.length]) {
+  // A packet at the modem, of a new station each time or of the one given; only a receiver on f takes it (0: any)
+  packet(f, from = station()) {
     this.sent++;
-    this.emu.packet(f, x => fifo(frame('APRS', from, text), x));
+    this.emu.packet(f, x => fifo(frame('APRS', from.call, position(from)), x));
+    return from;
   }
 
   // What the speaker carries now: 'talk', 'morse', 'packet', your own signal's, or '' when nothing is heard

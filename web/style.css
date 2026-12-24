@@ -67,6 +67,17 @@ a { color: var(--accent); }
 #applist button:hover { background: #222c35; }
 #applist button[aria-pressed=true] { background: #34404c; }
 #applist .in { color: var(--accent); }
+#panel #updateall { background: #1f6f3a; border-color: #1f6f3a; color: #fff; font-weight: 600; }
+#panel button:disabled { opacity: .55; cursor: default; }
+#applist .new { color: #7fd18b; }
+#urlform input { flex: 1; min-width: 0; font: inherit; color: var(--ink); background: var(--ground); border: 1px solid var(--line); border-radius: 4px; padding: 7px 9px; }
+#panel #urlform { flex-wrap: nowrap; }
+#sources { list-style: none; margin: 0; padding: 0; }
+#sources:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
+#sources li { display: flex; align-items: center; gap: 8px; color: var(--soft); font-size: 13px; }
+#sources span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#panel #sources button { min-height: 32px; min-width: 32px; padding: 2px 8px; }
+#appnote { white-space: pre-line; overflow-wrap: anywhere; }
 #appver, #appname + span { color: var(--soft); }
 #app p { padding-top: 6px; max-height: 9em; overflow-y: auto; }
 #app #appwarn { color: var(--accent); max-height: none; }
@@ -137,6 +148,8 @@ body.clean.awake #back, #back:focus-visible { opacity: 1; }
   #air .row button { padding: 6px 4px; }
   #air { gap: 8px; }
   #more { gap: 6px; }
+  #applist { height: 180px; }
+  #apps { gap: 8px; }
   #buttons { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   #panel header { grid-column: 1 / -1; flex-direction: row; align-items: center; }
   #panel header .line { margin-left: auto; }

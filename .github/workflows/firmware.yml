@@ -131,7 +131,7 @@ jobs:
         working-directory: emulator
         run: |
           python3 tools/bundle.py
-          bad=0; for t in page look guide lang bundle video; do echo "== $t"; node tests/${t}_test.cjs || bad=1; done
+          bad=0; for t in page look guide lang sources bundle video; do echo "== $t"; node tests/${t}_test.cjs || bad=1; done
           exit $bad
 
       - uses: actions/upload-artifact@v4
@@ -146,6 +146,7 @@ jobs:
           path: |
             emulator/web/fw
             emulator/web/apps
+            emulator/web/make
           if-no-files-found: error
 
   propose:
@@ -181,9 +182,9 @@ jobs:
           fi
           branch=firmware-$TAG
           git checkout -q -b "$branch"
-          rm -r web/fw web/apps
-          mv new/fw new/apps web/
-          git add web/fw web/apps
+          rm -r web/fw web/apps web/make
+          mv new/fw new/apps new/make web/
+          git add web/fw web/apps web/make
           if git diff --cached --quiet; then echo "the same files as here"; exit 0; fi
           git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -q -m "web: firmware $TAG and the apps built for it"
           git push -q --force origin "$branch"

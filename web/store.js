@@ -21,6 +21,10 @@ async function run(mode, f) {
 export const load = async () => await run('readonly', s => s.get('flash')) || null;
 export const save = flash => run('readwrite', s => s.put(flash, 'flash'));
 
+// anything else of the page's own, by a name
+export const kept = name => run('readonly', s => s.get(name));
+export const keep = (name, x) => run('readwrite', s => s.put(x, name));
+
 const EXT = 0x200000;
 const through = async (bytes, stream) => new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer());
 

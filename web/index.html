@@ -89,12 +89,17 @@
         <p id="apptext"></p>
         <p id="appwarn"></p>
         <div class="row">
+          <button id="appupdate" class="wide" data-t="update"></button>
           <button id="appopen" class="wide"></button>
           <button id="appcaption" class="wide" data-t="tocaption"></button>
           <button id="appremove" class="wide" data-t="remove"></button>
         </div>
       </div>
       <p id="appnote" role="status" hidden></p>
+      <form id="urlform" class="row"><input id="url" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false"><button id="urladd" data-t="urladd"></button></form>
+      <ul id="sources" hidden></ul>
+      <button id="check" data-t="check" hidden></button>
+      <button id="updateall" hidden></button>
       <button id="appfile" data-t="appfile"></button>
       <input id="appfileinput" type="file" accept=".bin" hidden>
     </fieldset>
@@ -118,6 +123,7 @@
         <button id="packet" class="wide" data-t="packet"></button>
         <button id="dtmf" class="wide" data-t="dtmf"></button>
       </div>
+      <p id="packetnote" role="status" hidden></p>
       <label class="check"><input type="checkbox" id="busy"> <span data-t="busy"></span></label>
       <label><span data-t="battery"></span> <output id="volts"></output>
         <input type="range" id="battery" min="6" max="8.4" step="0.1" value="8.1"></label>

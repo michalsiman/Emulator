@@ -64,6 +64,9 @@ const check = (what, ok) => { console.log((ok ? 'ok    ' : 'FAIL  ') + what); ba
   check(`the icons and the picture for links (${icons})`, icons.length === 3 && icons.every(Boolean) && icons[2] === 1200);
   const pack = JSON.parse(fs.readFileSync(path.join(root, 'fw', 'firmware.json'))), fw = await p.textContent('#fw');
   check(`the firmware it runs is named: ${fw}`, pack.name && fw === `Firmware ${pack.name} (${pack.commit})` && (await p.getAttribute('#fw', 'href')).endsWith('/' + pack.commit));
+  const calls = [];
+  for (let k = 0; k < 3; k++) { await p.click('#packet'); calls.push(await p.textContent('#packetnote')); }
+  check(`APRS packets come from different stations: ${calls.join('; ')}`, new Set(calls).size === 3 && calls.every(c => /^\w+(-\d)?: \d+\.\d+° N, \d+\.\d+° E$/.test(c)));
   check('the project on GitHub is in view', await p.isVisible('#github a[href="https://github.com/michalsiman/Emulator"]'));
   await p.click('#clean');
   await p.keyboard.down('ArrowDown');

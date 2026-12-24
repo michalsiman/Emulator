@@ -2,7 +2,7 @@
 // in APRS and KISS TNC. Pictures go into build/.
 //   node tests/air_test.mjs
 import { radio, file, check, end } from './radio.mjs';
-import { Air, frame } from '../web/air.js';
+import { Air, frame, station, position } from '../web/air.js';
 import * as shelf from '../web/shelf.js';
 
 const run = (e, a, ms, stop) => { for (let t = 0; t < ms; t += 16) { e.run(16); a.tick(); if (stop?.()) return true; } return false; };
@@ -47,20 +47,23 @@ run(e, a, 4000);
 e.shot('air-spectrum');
 check('and sees the station 100 kHz up: ' + screen(e).split('\n').slice(-3).join(' '), /145\.6|1 4 5 \. 6/.test(screen(e)));
 
-for (const [name, want] of [['APRS', /N0CALL/], ['KISS TNC', /N0CALL/]]) {
+const made = Array.from({ length: 2000 }, station);
+check('made-up stations: nobody\'s calls, places written as APRS has them', made.every(x => /^(OK|OM|DL|SP|OE|HA|S5|9A)\d?Q[A-Z]{2}(-\d)?$/.test(x.call) && /^!\d{4}\.\d\dN\/\d{5}\.\d\dE[^ ]/.test(position(x)) && +position(x).slice(3, 8) < 60 && +position(x).slice(13, 18) < 60));
+check('and not the same ones: ' + made.slice(0, 4).map(x => x.call).join(' '), new Set(made.map(x => x.call)).size > 1500);
+for (const name of ['APRS', 'KISS TNC']) {
   a.set(null);
   a.busy = false;
   check(name + ' opens', e.openApp(name));
   run(e, a, 2500);
-  a.packet(0, 'N0CALL-7');
-  run(e, a, 6000);
-  const s = screen(e);
+  const from = [];
+  for (let k = 0; k < 4; k++) { from.push(a.packet(0).call); run(e, a, 1500); }        // as fast as somebody clicks
+  run(e, a, 3000);
+  const out = e.cable(), s = screen(e);          // the cable first: screen() asks over it
   e.shot('air-' + name.toLowerCase().replace(' ', '-'));
   if (name === 'KISS TNC') {                    // it has the cable: the frame comes out there, as KISS
-    const out = e.cable(), hex = [...out].map(c => c.charCodeAt(0));
-    const f = frame('APRS', 'N0CALL-7', '').slice(0, 14).join();
-    check('KISS TNC hands the packet to the computer on the cable', hex.join().includes(f) || /N0CALL/.test(s));
-  } else check('APRS shows the station', want.test(s));
+    const hex = [...out].map(c => c.charCodeAt(0));
+    check('KISS TNC hands each packet to the computer on the cable', from.every(c => hex.join().includes(frame('APRS', c, '').slice(0, 14).join())));
+  } else check(`APRS shows ${from.join(' ')}`, from.filter(c => s.includes(c.split('-')[0])).length >= 3 || (console.log(s), false));
   e.home();
 }
 

@@ -26,7 +26,7 @@ async function tour(browser, url, name, view, langs) {
   for (const id of langs) {
     await p.selectOption('#lang', id, { force: true });
     for (let n = 0; n < STEPS.length; n++) {
-      if ((await p.textContent('#guide [data-g=text]')) !== T[id][STEPS[n][1]]) wrong.push(`${id} ${n}: text`);
+      if ((await p.textContent('#guide [data-g=text]')) !== T[id][STEPS[n][1]] + (STEPS[n][1] === 'g4' ? ' ' + T[id].g4url : '')) wrong.push(`${id} ${n}: text`);
       await p.waitForTimeout(90);
       const at = await p.evaluate(() => { const c = document.getElementById('guide'), a = c.getBoundingClientRect(), r = document.getElementById('ring').getBoundingClientRect();
         return { in: a.left >= 0 && a.top >= 0 && a.right <= innerWidth && a.bottom <= innerHeight && c.scrollWidth <= c.clientWidth, lit: Math.min(innerHeight, r.bottom) - Math.max(0, r.top), free: a.top - Math.max(0, r.top), over: a.left < r.right && a.right > r.left }; });

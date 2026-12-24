@@ -1,5 +1,6 @@
 # make             the emulator's core as WebAssembly (needs clang and wasm-ld)
 # make firmware    Open UV-5R Mini built and packed into web/fw (needs OPEN and TOOLCHAIN)
+#                  and what the page builds apps from source with into web/make
 # make apps        the mini apps built into web/apps (needs APPS, OPEN and TOOLCHAIN)
 # make check       the tests that need no radio firmware; make check-boot: the one that does
 # make serve       the page on http://localhost:8080
@@ -20,6 +21,7 @@ web/emu.wasm: $(SRC) $(HDR) Makefile
 firmware:
 	$(MAKE) -C $(OPEN) TOOLCHAIN=$(abspath $(TOOLCHAIN)) BUILD=build/fw
 	python3 tools/pack.py --build $(OPEN)/build/fw --nm $(TOOLCHAIN)/llvm-nm --name $$(git -C $(OPEN) describe --tags) --commit $$(git -C $(OPEN) rev-parse --short HEAD) -o web/fw
+	node tools/builder.mjs --open $(OPEN)
 
 apps:
 	node tools/apps.mjs --apps $(APPS) --open $(OPEN) --llvm $(TOOLCHAIN)/..

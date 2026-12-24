@@ -44,7 +44,7 @@ export class Guide {
     if (!this.open) return;
     const last = this.at === STEPS.length - 1, [head, text] = STEPS[this.at];
     this.part('head').textContent = this.t(head);
-    this.part('text').textContent = this.t(text);
+    this.part('text').textContent = this.t(text) + (text === 'g4' ? ' ' + this.t('g4url') : '');
     this.part('count').textContent = `${this.at + 1} / ${STEPS.length}`;
     this.part('next').textContent = this.t(last ? 'gdone' : 'gnext');
     this.part('prev').textContent = this.t('gprev');

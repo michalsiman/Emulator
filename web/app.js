@@ -1,6 +1,7 @@
 import { Emulator, LCD } from './emulator.js';
 import * as shelf from './shelf.js';
 import * as store from './store.js';
+import * as sources from './sources.js';
 import { Speaker } from './audio.js';
 import { Air } from './air.js';
 import { T, best } from './lang.js';
@@ -114,20 +115,33 @@ function battery() {
   if (emu) emu.battery(v);
 }
 /* ---- mini apps ---- */
-let apps = [], chosen = null;
+let apps = [], from = [], chosen = null, busy = false;       // from: what sources.js read, by address
 const note = s => { $('appnote').textContent = s; $('appnote').hidden = !s; };
-const why = e => t(e.message) || e.message;
+const why = e => (t(e.message) || e.message) + (e.detail ? ` (${e.detail})` : '');
+
+// The newest of each name: those from an address first, then the page's own
+function known() {
+  const best = new Map();
+  for (const a of from.flatMap(s => s.apps)) if (!best.has(a.name) || sources.newer(a.ver, best.get(a.name).ver) > 0) best.set(a.name, a);
+  for (const a of apps) if (best.has(a.name) && sources.newer(a.ver, best.get(a.name).ver) >= 0) best.delete(a.name);
+  return [...best.values(), ...apps.filter(a => !best.has(a.name))];
+}
+const stale = (a, here) => !!here && sources.newer(a.ver, here.ver) > 0;
+function updates() {                            // those in the radio that there is a newer version of
+  const here = new Map(shelf.list(emu.ext).map(a => [a.name, a]));
+  return known().filter(a => stale(a, here.get(a.name)));
+}
 
 function showApps() {
   if (!emu) return;
   const here = new Map(shelf.list(emu.ext).map(a => [a.name, a]));
   // those added from a file are not in the list the page came with
-  const all = [...apps, ...[...here.values()].filter(a => !apps.some(b => b.name === a.name)).map(a => ({ name: a.name, title: a.name, ver: a.ver, text: '', warn: '' }))];
+  const ours = known(), all = [...ours, ...[...here.values()].filter(a => !ours.some(b => b.name === a.name)).map(a => ({ name: a.name, title: a.name, ver: a.ver, text: '', warn: '' }))];
   const q = $('find').value.trim().toLowerCase();
   $('applist').replaceChildren(...all.filter(a => !q || `${a.name} ${a.title} ${a.text} ${a.cat}`.toLowerCase().includes(q)).map(a => {
     const li = document.createElement('li'), b = document.createElement('button'), s = document.createElement('span');
     b.append(a.title, s);
-    if (here.has(a.name)) { s.textContent = t('installed'); s.className = 'in'; }
+    if (stale(a, here.get(a.name))) { s.textContent = t('hasnew'); s.className = 'new'; } else if (here.has(a.name)) { s.textContent = t('installed'); s.className = 'in'; }
     b.setAttribute('aria-pressed', a.name === chosen?.name);
     b.onclick = () => { chosen = a; note(''); showApps(); };
     li.append(b);
@@ -135,9 +149,27 @@ function showApps() {
   }));
   chosen = all.find(a => a.name === chosen?.name) || null;
   $('app').hidden = !chosen;
+  $('sources').hidden = $('check').hidden = !from.length;
+  $('sources').replaceChildren(...from.map(s => {
+    const li = document.createElement('li'), a = document.createElement('span'), x = document.createElement('button');
+    a.title = s.address;
+    a.textContent = s.address.replace(/^https?:\/\/(www\.)?(github\.com\/)?/i, '');
+    x.textContent = '×';
+    x.title = t('forget');
+    x.setAttribute('aria-label', `${t('forget')}: ${s.address}`);
+    x.onclick = () => { from = from.filter(y => y !== s); sources.save(from).catch(() => {}); note(''); showApps(); };
+    li.append(a, x);
+    return li;
+  }));
+  const n = updates().length;
+  $('updateall').hidden = !n;
+  $('updateall').textContent = `${t('update')} (${n})`;
+  for (const id of ['urladd', 'check', 'updateall', 'appopen', 'appupdate', 'appremove', 'appfile']) $(id).disabled = busy;
   if (!chosen) return;
   $('appname').textContent = chosen.title;
-  $('appver').textContent = [chosen.ver, chosen.author].filter(Boolean).join(', ');
+  const old = here.get(chosen.name), fresh = stale(chosen, old);
+  $('appupdate').hidden = !fresh;
+  $('appver').textContent = [fresh ? `${old.ver} → ${chosen.ver}` : chosen.ver, chosen.author].filter(Boolean).join(', ');
   $('apptext').textContent = chosen.text;
   $('appwarn').textContent = chosen.warn;
   $('appopen').textContent = t(here.has(chosen.name) ? 'open' : 'install');
@@ -149,16 +181,69 @@ function start() {                              // on again after a change of th
   showApps();
 }
 $('find').oninput = showApps;
-$('appopen').onclick = async () => {
-  note('');
-  try {
-    if (!shelf.list(emu.ext).some(a => a.name === chosen.name)) {
-      const bin = await load('apps/' + chosen.file);
-      emu.change(x => shelf.put(x, bin));
-      start();
-    } else if (emu.state !== 'on') { emu.powerOn(); emu.pass(4000); }
-    if (!emu.openApp(chosen.name)) note(t('cannotopen'));
-  } catch (e) { note(why(e)); }
+// One thing at a time: reading an address or building an app takes a while, and the radio runs on meanwhile
+async function work(word, f) {
+  if (busy || !emu) return;
+  busy = true;
+  note(word && t(word));
+  showApps();
+  let end = '';
+  try { end = await f() || ''; } catch (e) { end = why(e); }
+  busy = false;
+  note(end);
+  showApps();
+}
+const firmware = async () => JSON.parse(new TextDecoder().decode(await load('make/src.json')));
+async function install(...list) {               // all of them are there before the radio is touched
+  const bins = [];
+  for (const a of list) bins.push(await binOf(a));
+  let wrong = null;
+  const names = emu.change(x => bins.map(b => { try { return shelf.put(x, b); } catch (e) { wrong = e; return ''; } }));
+  start();                                      // also when one of several had no room
+  if (wrong) throw wrong;
+  return names[0];
+}
+async function binOf(a) {
+  if (a.code) note(`${a.title}: ${t('building')}`);
+  const bin = a.file ? await load('apps/' + a.file) : await sources.image(a, firmware);
+  shelf.look(bin);
+  return bin;
+}
+$('updateall').onclick = () => work('', async () => { const all = updates(); await install(...all); return all.map(a => `${a.title} ${a.ver}`).join('\n'); });
+$('appupdate').onclick = () => { const a = chosen; work('', async () => { await install(a); return `${a.title} ${a.ver}`; }); };
+$('urlform').onsubmit = e => {
+  e.preventDefault();
+  const typed = $('url').value.trim();
+  if (typed) work('reading', async () => {
+    const s = await sources.read(typed);
+    from = [s, ...from.filter(x => x.address !== s.address)];
+    await sources.save(from).catch(() => {});
+    $('url').value = $('find').value = '';
+    chosen = s.apps[0];
+    if (s.apps.length > 1) return `${t('found')} ${s.apps.length}`;
+    const name = await install(s.apps[0]);      // one app: that is the one that was wanted
+    return emu.openApp(name) ? t('added') + name : t('cannotopen');
+  });
+};
+// Is there something newer at the addresses? Asked with the button, and once a day when the page opens
+async function askAgain() {
+  const now = [];
+  let wrong = null;
+  for (const s of from) try { now.push(await sources.read(s.address, s)); } catch (e) { now.push(s); wrong = e; }
+  from = now;
+  await sources.save(from).catch(() => {});
+  if (wrong) throw wrong;
+}
+$('check').onclick = () => work('reading', async () => {
+  await askAgain();
+  const all = updates();
+  return all.length ? `${t('hasnew')}: ${all.map(a => a.title).join(', ')}` : t('uptodate');
+});
+$('appopen').onclick = () => { const a = chosen; work('', async () => {
+    if (!shelf.list(emu.ext).some(b => b.name === a.name)) await install(a);
+    else if (emu.state !== 'on') { emu.powerOn(); emu.pass(4000); }
+    if (!emu.openApp(a.name)) return t('cannotopen');
+  });
 };
 $('appremove').onclick = () => { note(''); emu.change(x => shelf.remove(x, chosen.name)); start(); };
 $('appcaption').onclick = () => { $('title').value = chosen.title; $('text').value = chosen.text.slice(0, 240).replace(/([.!?]) [^.!?]*$/, '$1'); caption(); };
@@ -222,8 +307,8 @@ $('heardinput').onchange = async () => {
 };
 
 /* ---- a picture of the display, into the clipboard ---- */
-let told = 0;
-function tell(id, s) { $(id).textContent = s; $(id).hidden = false; clearTimeout(told); told = setTimeout(() => { $(id).hidden = true; }, 6000); }
+const told = {};
+function tell(id, s) { $(id).textContent = s; $(id).hidden = false; clearTimeout(told[id]); told[id] = setTimeout(() => { $(id).hidden = true; }, 6000); }
 $('grab').onclick = async () => {
   const c = document.createElement('canvas'), x = c.getContext('2d');
   c.width = c.height = LCD * 4;                 // each of its dots 4 x 4
@@ -321,6 +406,9 @@ function words() {
   $('lang').options[0].textContent = `${t('auto')} (${T[best(navigator.languages || [navigator.language])].name})`;
   const version = emu ? `${t('firmware')} ${emu.pack.name} (${emu.pack.commit})` : '';
   $('version').textContent = version && version + '.';
+  $('url').placeholder = 'https://github.com/…';
+  $('url').title = t('url');
+  $('url').setAttribute('aria-label', t('url'));
   $('fw').textContent = version;
   if (emu) $('fw').href = `https://github.com/MegaTheLEGEND/Open-UV5R-Mini/commit/${emu.pack.commit}`;
   $('sound').textContent = t(speaker.on ? 'soundon' : 'soundoff');
@@ -350,7 +438,11 @@ $('fromradio').onclick = fromradio;
 $('signal').onchange = () => { if ($('signal').checked && !$('freq').value) fromradio(); else onair(); };
 $('freq').oninput = $('level').oninput = onair;
 $('busy').onchange = () => { if (air) air.busy = $('busy').checked; };
-$('packet').onclick = () => air && air.packet(0);
+$('packet').onclick = () => {
+  if (!air) return;
+  const s = air.packet(0);                      // somebody else each time
+  tell('packetnote', `${s.call}: ${s.lat.toFixed(3)}° N, ${s.lon.toFixed(3)}° E`);
+};
 $('dtmf').onclick = () => { if (!emu) return; if (!$('signal').checked) { $('signal').checked = true; $('signal').onchange(); } setTimeout(() => emu.dtmf('123'), 400); };
 for (const [id, { name }] of [['auto', { name: '' }], ...Object.entries(T)]) { const o = new Option(name, id); if (id !== 'auto') o.lang = id; $('lang').add(o); }
 $('lang').value = choice;
@@ -404,8 +496,12 @@ try {
   seen = emu.writes;
   air = new Air(emu);
   apps = read(await load('apps/index.json'));
+  from = await sources.load();
   if (prefs.get('guide') !== 'seen') guide.go(0);
   window.emulator = emu;                        // for the browser's console and tests/page_test.cjs
   air.busy = $('busy').checked;
   words();
+  const add = new URLSearchParams(location.search).get('add');     // a link that fills in the box: ?add=someone/apps
+  if (add) { $('url').value = add; $('apps').scrollIntoView(); }
+  if (from.some(s => Date.now() - s.at > 86400e3)) askAgain().catch(() => {}).then(showApps);
 } catch (e) { error = e.message; }
