@@ -111,12 +111,19 @@ export const save = list => keep('sources', list);
 
 /* ---- building ---- */
 let tools = null;
-async function compiler() {
+const SIZE = 20.6e6;                            // of llvm.wasm.gz, where the server does not say
+async function compiler(step) {
   const file = async name => {          // kept by the page itself: 20 MB are not loaded twice
     const url = COMPILER + name;
     let box = null;
     try { box = await caches.open('compiler'); const hit = await box.match(url); if (hit) return hit; } catch { /* opened as a file */ }
-    const r = await get(url);
+    let r = await get(url);
+    if (name.endsWith('.gz')) {                 // the big one: how far it is
+      const all = +r.headers.get('content-length') || SIZE;
+      let n = 0;
+      step('getcompiler', 0);
+      r = new Response(r.body.pipeThrough(new TransformStream({ transform(b, out) { n += b.length; step('getcompiler', Math.min(1, n / all)); out.enqueue(b); } })));
+    }
     if (box) try { await box.put(url, r.clone()); } catch { /* no room */ }
     return r;
   };
@@ -125,11 +132,12 @@ async function compiler() {
   return { module: await WebAssembly.compile(await wasm.arrayBuffer()), clangInclude: await inc.json(), rt: new Uint8Array(await rt.arrayBuffer()) };
 }
 
-async function build(code, files) {
+async function build(code, files, step) {
   const [{ buildUser }, { sourcesOf }, { BUILTINS, SDK_LIBS }, { layoutOf }] = await Promise.all(['userapp', 'appfiles', 'plan', 'patch'].map(n => MODULES[n]()));
-  tools ??= compiler();
+  tools ??= compiler(step);
   let tc;
   try { tc = await tools; } catch (e) { tools = null; throw e; }
+  step('building');
   const w = worker(), waiting = new Map(), log = [];
   let next = 1, up, down;
   const ready = new Promise((ok, no) => { up = ok; down = no; });
@@ -151,9 +159,11 @@ async function build(code, files) {
 }
 const MODULES = { userapp: () => import('./make/userapp.js'), appfiles: () => import('./make/appfiles.js'), plan: () => import('./make/plan.js'), patch: () => import('./make/patch.js') };
 
-// the image of an app of read(). files: reads the sources of the firmware (make/src.json)
-export async function image(app, files) {
+// the image of an app of read(). files: reads the sources of the firmware (make/src.json); step(word, part): what is done now,
+// a word of lang.js, and how much of it, 0 to 1, when that is known
+export async function image(app, files, step = () => {}) {
   if (app.bin) return app.bin;
   if (app.from) return new Uint8Array(await (await get(app.from, { cache: 'no-cache' })).arrayBuffer());
-  return build(app.code, await files());
+  step('building');
+  return build(app.code, await files(), step);
 }

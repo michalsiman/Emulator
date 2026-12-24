@@ -181,15 +181,30 @@ function start() {                              // on again after a change of th
   showApps();
 }
 $('find').oninput = showApps;
+// What is being done, in a box over the radio: text, and how much of it (0 to 1) when that is known. '': nothing
+let doingNow = '', doingLater = 0;
+function doing(text, part = null) {
+  const box = $('doing'), bar = box.querySelector('progress');
+  note(text);
+  bar.hidden = part === null;
+  if (part !== null) bar.value = Math.round(part * 100);
+  box.querySelector('strong').textContent = text + (part === null ? '' : ` ${Math.round(part * 100)} %`);
+  if (!!text === !!doingNow) return;
+  doingNow = text;
+  clearTimeout(doingLater);
+  if (text) doingLater = setTimeout(() => { box.hidden = false; }, 250); else box.hidden = true;     // not for what is done at once
+}
+
 // One thing at a time: reading an address or building an app takes a while, and the radio runs on meanwhile
 async function work(word, f) {
   if (busy || !emu) return;
   busy = true;
-  note(word && t(word));
+  doing(word && t(word));
   showApps();
   let end = '';
   try { end = await f() || ''; } catch (e) { end = why(e); }
   busy = false;
+  doing('');
   note(end);
   showApps();
 }
@@ -204,8 +219,7 @@ async function install(...list) {               // all of them are there before 
   return names[0];
 }
 async function binOf(a) {
-  if (a.code) note(`${a.title}: ${t('building')}`);
-  const bin = a.file ? await load('apps/' + a.file) : await sources.image(a, firmware);
+  const bin = a.file ? await load('apps/' + a.file) : await sources.image(a, firmware, (word, part) => doing(word === 'building' ? `${a.title}: ${t(word)}` : t(word), part));
   shelf.look(bin);
   return bin;
 }

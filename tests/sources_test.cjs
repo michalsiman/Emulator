@@ -74,7 +74,11 @@ async function world(context) {
   let p = await open(url);
   check('no list of addresses yet', !(await p.isVisible('#sources')) && !(await p.isVisible('#check')));
 
+  // the first time: what is done now stands over the radio, with the part of the compiler that is here
+  await p.evaluate(() => { window.told = []; const box = document.getElementById('doing'); new MutationObserver(() => { if (!box.hidden) window.told.push(box.innerText.replace(/\s+/g, ' ')); }).observe(box, { subtree: true, childList: true, attributes: true, characterData: true }); });
   let said = await p.add('https://github.com/some/one');
+  const told = await p.evaluate(() => window.told);
+  check(`told while it waits: ${[...new Set(told.map(x => x.replace(/\d+/, 'N')))].join(' | ')}`, told.some(x => /Stahuji překladač.* \d+ %.*Počkejte/.test(x)) && told.some(x => /Překládám aplikaci….*Počkejte/.test(x)) && !(await p.isVisible('#doing')));
   check('a repository with one app: built, put in, opened: ' + said, /ONE TEST/.test(said) && /FIRST/.test(await p.screen()));
   check('the address is kept', (await p.textContent('#sources')).startsWith('some/one'));
   await p.locator('#apps').screenshot({ path: out + '/sources.png' });
