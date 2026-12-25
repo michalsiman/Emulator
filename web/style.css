@@ -163,6 +163,7 @@ body.clean.awake #back, #back:focus-visible { opacity: 1; }
   #air { gap: 8px; }
   #more { gap: 6px; }
   #applist { height: 146px; }
+  #text { height: 58px; }                      /* room to spare: other systems have taller letters */
   #apps { gap: 8px; }
   #buttons { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   #panel header { grid-column: 1 / -1; flex-direction: row; align-items: center; }
