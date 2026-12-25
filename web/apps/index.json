@@ -25,12 +25,23 @@
   "file": "aprs.bin",
   "name": "APRS",
   "title": "APRS",
-  "ver": "1.5",
+  "ver": "1.7",
   "author": "",
   "cat": "Digital",
-  "text": "Sends your position, lists the stations it hears, and sends and reads messages. Or set MODULATION to APRS: the main screen then shows each station it hears, takes messages and sends your beacon.",
-  "warn": "Experimental.",
-  "size": 12300
+  "text": "Sends your position, lists the stations it hears, and sends and reads messages. A paired phone can also send position updates over Bluetooth LE ($GPS,lat,lon or NMEA $GPRMC/$GPGGA) while the app is open or in MODULATION=APRS; the static position stays the default. Or set MODULATION to APRS: the main screen shows each station heard, takes messages and sends your beacon.",
+  "warn": "Experimental. BLE GPS updates need a phone paired with the radio.",
+  "size": 14856
+ },
+ {
+  "file": "aprs_kiss.bin",
+  "name": "APRS KISS",
+  "title": "APRS KISS",
+  "ver": "2.0",
+  "author": "@runestone74",
+  "cat": "Bluetooth",
+  "text": "Bidirectional APRS KISS TNC over Bluetooth LE (aprs.fi, Radio Messenger, RadioMail, Garmin Connect IQ). Heard AX.25 frames are forwarded as KISS with a 2 KB store-and-forward cache (AGE/END) and optional TEL battery/RSSI telemetry; incoming KISS frames transmit through the radio's own TX checks. Also runs in background via MODULATION = APRS KISS with standalone station list, messages, quick replies, auto-ACK, and frequency presets.",
+  "warn": "A connected BLE client can key the transmitter on the current frequency when the radio's own TX checks allow it.",
+  "size": 15776
  },
  {
   "file": "audiolink.bin",
@@ -44,15 +55,26 @@
   "size": 700
  },
  {
+  "file": "beep_reply.bin",
+  "name": "BEEP REPLY",
+  "title": "BEEP REPLY",
+  "ver": "1.9",
+  "author": "@rpersion",
+  "cat": "Tools",
+  "text": "Responds with a call sign in Morse code after a TX.",
+  "warn": "Experimental. Not tried on a radio. It transmits a call sign in Morse code after any signal it receives.",
+  "size": 2888
+ },
+ {
   "file": "bitchat.bin",
   "name": "BITCHAT",
   "title": "Bitchat",
-  "ver": "3.2",
+  "ver": "3.3",
   "author": "",
   "cat": "Bluetooth",
   "text": "The Bitchat mesh over Bluetooth. Radios with this app and phones with Bitchat find each other, share a public chat and can have private ones, and the radio passes messages on.",
   "warn": "",
-  "size": 16952
+  "size": 16988
  },
  {
   "file": "btscan.bin",
@@ -289,12 +311,12 @@
   "file": "krystal.bin",
   "name": "KRYSTAL",
   "title": "Krystal",
-  "ver": "1.0",
+  "ver": "1.2",
   "author": "@michalsiman",
   "cat": "Games",
-  "text": "Dig through a cave, collect the quartz crystals and get out by the hatch. Stones fall when you take the earth from under them; clay balls break where they land; sparks run through the tunnels. Two blasts for a dead end. Every cave is random and gets harder; the best score and the cave you are in are kept. 2 4 6 8 walk, 5 blasts.",
+  "text": "Dig through a cave, collect the quartz crystals and get out by the hatch. Stones fall when you take the earth from under them; clay balls break where they land; from the fourth cave on, sparks drift through the hollows. Two blasts for a dead end. Every cave is random and gets harder; the best score and the cave you are in are kept. 2 4 6 8 walk, 5 blasts.",
   "warn": "",
-  "size": 6676
+  "size": 7628
  },
  {
   "file": "level.bin",
@@ -311,12 +333,12 @@
   "file": "lockee.bin",
   "name": "LOCKEE",
   "title": "Lockee",
-  "ver": "1.2",
+  "ver": "1.3",
   "author": "@michalsiman",
   "cat": "Home screens",
-  "text": "A radio locked to a range of channels, for children, a company or an event: UP/DOWN steps through the channels, PTT transmits, the knob sets the volume. No VFO, no A/B, no dual watch, no menu. The owner's PIN (MENU) opens the settings: the first and the last channel, what shows below the channel's name (nothing, its number or two lines of your own text), a new PIN, ABOUT and the radio's menu. Set it as HOME APP so it opens at power-on.",
+  "text": "A radio locked to a range of channels, for children, a company or an event: UP/DOWN steps through the channels, PTT transmits, the knob sets the volume. No VFO, no A/B, no dual watch, no menu. The owner's PIN (MENU) opens the settings: the first and the last channel, what shows below the channel's name (nothing, its number or two lines of your own text), a new PIN, ABOUT and the radio's menu. The bottom line shows your PTT-ID while transmitting and the other station's when heard. Set it as HOME APP so it opens at power-on.",
   "warn": "Guards against fingers only: EXIT held at power-on starts the normal screen. Keep the PIN.",
-  "size": 6188
+  "size": 6856
  },
  {
   "file": "marine.bin",
@@ -328,6 +350,17 @@
   "text": "The marine channels, ship and coast side. Receive only.",
   "warn": "",
   "size": 1628
+ },
+ {
+  "file": "matrix.bin",
+  "name": "MATRIX DSP",
+  "title": "Matrix DSP",
+  "ver": "1.0",
+  "author": "",
+  "cat": "Tools",
+  "text": "A full-screen Matrix-style digital rain animation with adjustable speed.",
+  "warn": "",
+  "size": 1084
  },
  {
   "file": "mdcid.bin",
@@ -344,12 +377,12 @@
   "file": "meener.bin",
   "name": "MEENER",
   "title": "Meener",
-  "ver": "1.0",
+  "ver": "1.2",
   "author": "@michalsiman",
   "cat": "Games",
   "text": "A platform game in the manner of the 1983 classics: ten rooms of a mine. Take every lamp, dodge carts, bats and drips, and reach the door before the air runs out. 4 and 6 walk, PTT jumps (it does not transmit while the game is open), or 7, 8 and 9 jump from the keypad. The best score and the furthest room are kept.",
   "warn": "",
-  "size": 7784
+  "size": 9532
  },
  {
   "file": "metronome.bin",
@@ -388,12 +421,12 @@
   "file": "morseapp.bin",
   "name": "MORSE",
   "title": "Morse",
-  "ver": "1.6",
+  "ver": "1.17",
   "author": "",
   "cat": "Digital",
-  "text": "Opens in CW RADIO with the receiver on. PTT-A and PTT-B are the iambic paddles. UP/DOWN tunes, 4/6 adjusts WPM, 2 is local practice, 3 is receive only, and * opens the waterfall. Requires system RF revision 2.",
+  "text": "Opens in QSK. A paddle or side PTT can transmit. Five lines show sent and received CW in different colours. Press 2 for local practice, 3 for receive only and 5 for controls.",
   "warn": "RF: it can transmit; the core checks the band, power and every other refusal.",
-  "size": 5204
+  "size": 8876
  },
  {
   "file": "mpt1327.bin",
@@ -410,12 +443,12 @@
   "file": "nearby.bin",
   "name": "NEAR RPTRS",
   "title": "Nearby repeaters",
-  "ver": "1.3",
+  "ver": "1.4",
   "author": "@jnicola",
   "cat": "Listen",
   "text": "Browse nearby FM repeaters by distance and score, tune one or scan the list. Pair with the [free Android companion](https://mini5r.repeater-scores.app/#phone), then put your phone away. Saved channels stay unchanged.",
   "warn": "Requires Bluetooth and RS-NearRepeater for Android. [Download and setup](https://mini5r.repeater-scores.app/).",
-  "size": 12920
+  "size": 13676
  },
  {
   "file": "nxdn.bin",
@@ -462,6 +495,17 @@
   "size": 11376
  },
  {
+  "file": "phare.bin",
+  "name": "PHARE",
+  "title": "Phare",
+  "ver": "1.1",
+  "author": "@michalsiman",
+  "cat": "Tools",
+  "text": "A fox hunt for radios with this app, or a game by the rules of radio orienteering (ARDF). SERVER keys a CW carrier with your call sign: SINGLE one letter, RACE one of 2 to 5 foxes (MOE to MO5) taking turns on one frequency, FINISH the beacon MO; with a delayed start, and never over 3 hours. COMPANION reads who sends, shows the level with the best one held for each fox and whose turn is next. A directional antenna finds the way. Ordinary FM radios and the AM receivers of ARDF do not hear the tone.",
+  "warn": "RF: it can transmit; the core checks the band, power and every other refusal. SERVER transmits by itself, up to 3 hours. Licence and call sign needed. Try it into a dummy load first.",
+  "size": 11340
+ },
+ {
   "file": "radioid.bin",
   "name": "RADIO ID",
   "title": "Radio ID",
@@ -498,12 +542,12 @@
   "file": "rns_tnc.bin",
   "name": "RNS TNC",
   "title": "RNS TNC",
-  "ver": "0.2",
+  "ver": "0.5",
   "author": "@elpiters666",
   "cat": "Digital",
-  "text": "A KISS modem for Reticulum: a PC or phone runs RNS (Sideband) and this app moves its packets over AFSK on the current channel. Connect the programming cable, tune the packet frequency, open the app. See host/ for the RNS interface module.",
-  "warn": "Experimental, not tried on a radio. RX: BK4819 packet modem (1200/1800 or 1200/2400), not checked against Bell 202.",
-  "size": 2424
+  "text": "A KISS modem for Reticulum: a PC or phone runs RNS (Sideband) and this app moves its packets over Bell 202 AFSK (1200/2200) on the current channel. Use the programming cable or the app's Bluetooth LE serial link (key 4). The 1200/2200 receive uses the app's own 2x-sampling decoder with FX.25 repair. See host/ for the RNS interface module and BLE bridge.",
+  "warn": "Experimental. Tested on NRFB 1.0.26; RX 1200/2200 uses 2x sampling + FX.25; no firmware change.",
+  "size": 7408
  },
  {
   "file": "sat.bin",
@@ -515,6 +559,17 @@
   "text": "Hear FM satellites with the Doppler shift followed through the pass. After the Doppler firmware for the UV-K5. Receive only.",
   "warn": "",
   "size": 4224
+ },
+ {
+  "file": "sdr.bin",
+  "name": "SDR",
+  "title": "SDR",
+  "ver": "1.5",
+  "author": "@cvhviz",
+  "cat": "Listen",
+  "text": "A panadapter in the main screen's look: the band as a spectrum over a waterfall, a cursor to listen in FM, NFM, AM or USB with the station's CTCSS or DCS tone read, the strongest signals listed, your memory channels marked, band presets and skips, and one frequency's level big for antennas and fox hunting. Receive only.",
+  "warn": "",
+  "size": 14608
  },
  {
   "file": "seabattle.bin",
@@ -572,6 +627,17 @@
   "size": 2148
  },
  {
+  "file": "sstv.bin",
+  "name": "SSTV",
+  "title": "SSTV",
+  "ver": "1.0",
+  "author": "@ok1cdj",
+  "cat": "Hardware mod",
+  "text": "Receives SSTV pictures (Robot 36, PD120), as sent by the ISS, and shows them on the display. A [web page](https://uv5r-sstv.ok1cdj.com/) takes them over Bluetooth and keeps them. Keys: V/M ISS 437.550, ISS 145.800, VFO or typed frequency, UP/DOWN tune by 2.5 kHz for the Doppler shift, six digits a frequency in kHz.",
+  "warn": "Hardware mod: it needs the receive-audio wire to PC6, soldered inside the radio (docs/RX-WIRE.md of the firmware); without it nothing is received. Beta. Tried on one radio with a signal from an IC-705, not yet on a pass of the ISS.",
+  "size": 14872
+ },
+ {
   "file": "subghz.bin",
   "name": "SUB-GHZ",
   "title": "Sub-GHz",
@@ -616,6 +682,17 @@
   "size": 1800
  },
  {
+  "file": "tnc_ble.bin",
+  "name": "TNC BLE",
+  "title": "TNC BLE",
+  "ver": "0.6",
+  "author": "@jpontius",
+  "cat": "Bluetooth",
+  "text": "A KISS TNC: phone APRS apps (aprs.fi iOS) connect over Bluetooth LE, or a PC/Reticulum over the cable. Bell 202 1200/2200 send and receive, with the app's own receive decoder (2x sampling, FX.25 repair). A fork of RNS TNC 0.4 by @elpiters666. Keys: 4 link CABLE/BLE/APRS, * 1200/2200 or 2400, 0 reset counters.",
+  "warn": "Experimental. Tested on one NRFB radio. It transmits on the current channel when the phone app sends.",
+  "size": 11372
+ },
+ {
   "file": "tonecall.bin",
   "name": "TONECALL",
   "title": "Tonecall",
@@ -641,11 +718,11 @@
   "file": "zones.bin",
   "name": "ZONES",
   "title": "Zones",
-  "ver": "2.0",
+  "ver": "2.1",
   "author": "",
   "cat": "Tools",
   "text": "Lists the zones on the selected side, and the channels in one of them. MENU puts that side in the zone.",
   "warn": "",
-  "size": 4564
+  "size": 4360
  }
 ]

@@ -1,7 +1,7 @@
 # make             the emulator's core as WebAssembly (needs clang and wasm-ld)
 # make firmware    Open UV-5R Mini built and packed into web/fw (needs OPEN and TOOLCHAIN)
 #                  and what the page builds apps from source with into web/make
-# make apps        the mini apps built into web/apps (needs APPS, OPEN and TOOLCHAIN)
+# make apps        the mini apps built into web/apps (needs APPS, one folder or several with commas, OPEN and TOOLCHAIN)
 # make check       the tests that need no radio firmware; make check-boot: the one that does
 # make serve       the page on http://localhost:8080
 ISA       ?= ../pi32v2-isa

@@ -80,6 +80,7 @@ jobs:
         run: |
           git clone -q --branch "$TAG" "$SOURCE" Open-UV5R-Mini
           git clone -q --depth 1 https://github.com/michalsiman/UV-5R-Mini-Apps    # it has apps the original does not
+          git clone -q --depth 1 https://github.com/MegaTheLEGEND/UV-5R-Mini-Apps apps-original
           git clone -q --depth 1 https://github.com/jvitkauskas/pi32v2-isa
 
       - name: The compiler and JieLi's libraries, the ones that release was made with
@@ -104,7 +105,7 @@ jobs:
         working-directory: emulator
         run: |
           rm web/apps/*                         # an app that is gone there goes here too
-          make apps
+          make apps APPS=../UV-5R-Mini-Apps,../apps-original
 
       - name: Playwright
         working-directory: emulator

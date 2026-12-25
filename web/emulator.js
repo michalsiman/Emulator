@@ -95,6 +95,7 @@ export class Emulator {
     this.x.emu_power_on(1);
     this.starts = (this.starts || 0) + 1;
     this.state = 'on';
+    if (this.down >= 0) this.key(this.down);    // held while it was switched on: EXIT is the firmware's safe mode
   }
 
   powerOff() { this.state = 'off'; }
@@ -173,8 +174,8 @@ export class Emulator {
   get message() { return this.text(this.x.emu_message()); }
   get ms() { return this.x.emu_clock(); }
 
-  key(code) { this.x.emu_key(code, 0); }
-  keyUp() { this.x.emu_key_up(6); }             // the firmware must see it a few times before it counts
+  key(code) { this.down = code; this.x.emu_key(code, 0); }
+  keyUp() { this.down = -1; this.x.emu_key_up(6); }             // the firmware must see it a few times before it counts
   ptt(mask) { this.x.emu_ptt(mask); }           // 1: PTT-A, 2: PTT-B
   signal(f) { this.x.emu_signal(f); }           // 1: a strong one on every frequency, 0: only the stations
   station(k, f, dbm, ctcss = 0) { this.x.emu_station(k, f, dbm, ctcss); }      // f in 10 Hz (0: gone), ctcss in 0.1 Hz

@@ -1,6 +1,7 @@
 // Builds mini apps for the emulator: every app folder with a manifest.json, with the native pi32v2-llvm release, into
 // web/apps/ (the images and index.json).
-//   node tools/apps.mjs --apps ../UV-5R-Mini-Apps --open ../Open-UV5R-Mini --llvm ../pi32v2-llvm [--jobs 4] [name ...]
+//   node tools/apps.mjs --apps ../UV-5R-Mini-Apps[,../another] --open ../Open-UV5R-Mini --llvm ../pi32v2-llvm [--jobs 4] [name ...]
+// Several folders of apps: of an app that is in more than one, the newest; of the same version, the first folder's.
 // The page's own builder of Open UV-5R Mini (web/lib/userapp.js) says how; this only runs the tools it asks for, as
 // kiss_tnc/tests/nbuild.mjs of UV-5R-Mini-Apps does.
 import { spawn } from 'node:child_process';
@@ -10,7 +11,7 @@ import { dirname, join, resolve } from 'node:path';
 
 const args = process.argv.slice(2), o = { apps: '../UV-5R-Mini-Apps', open: '../Open-UV5R-Mini', llvm: '../pi32v2-llvm', jobs: '4' }, only = [];
 while (args.length) { const a = args.shift(); if (a.startsWith('--')) o[a.slice(2)] = args.shift(); else only.push(a); }
-const OPEN = resolve(o.open), LLVM = resolve(o.llvm), APPS = resolve(o.apps), OUT = resolve(import.meta.dirname, '../web/apps');
+const OPEN = resolve(o.open), LLVM = resolve(o.llvm), APPS = o.apps.split(',').map(d => resolve(d)), OUT = resolve(import.meta.dirname, '../web/apps');
 const lib = n => import(join(OPEN, 'web/lib', n));
 const { buildUser } = await lib('userapp.js'), { sourcesOf } = await lib('appfiles.js'), { SDK_LIBS } = await lib('plan.js'), { layoutOf } = await lib('patch.js'), { codeOf, entry } = await lib('ours.js');
 
@@ -66,13 +67,19 @@ async function build(code) {
 }
 
 mkdirSync(OUT, { recursive: true });
-const names = readdirSync(APPS).filter(n => existsSync(join(APPS, n, 'manifest.json')) && (!only.length || only.includes(n)));
+const found = new Map(), manifest = d => JSON.parse(text(join(d, 'manifest.json')));
+const number = d => { const [a, b = 0] = String(manifest(d).version).split('.').map(Number); return a * 256 + b; };
+for (const dir of APPS) for (const n of readdirSync(dir)) {
+  const d = join(dir, n);
+  if (existsSync(join(d, 'manifest.json')) && (!only.length || only.includes(n)) && (!found.has(n) || number(d) > number(found.get(n)))) found.set(n, d);
+}
+const names = [...found.keys()];
 const list = [], bad = [];
 await Promise.all(Array.from({ length: +o.jobs }, async () => {
   for (let n; (n = names.shift());) {
     try {
-      const m = JSON.parse(text(join(APPS, n, 'manifest.json'))), src = m.sources || [m.source];
-      const code = codeOf(m.sources ? { manifest: m, files: src.map(f => ({ name: f, text: text(join(APPS, n, f)) })) } : { manifest: m, code: text(join(APPS, n, m.source)) });
+      const m = manifest(found.get(n)), src = m.sources || [m.source];
+      const code = codeOf(m.sources ? { manifest: m, files: src.map(f => ({ name: f, text: text(join(found.get(n), f)) })) } : { manifest: m, code: text(join(found.get(n), m.source)) });
       const b = await build(code), e = entry(code, `${n}/${src[0]}`);
       writeFileSync(join(OUT, n + '.bin'), b.data);
       list.push({ file: n + '.bin', name: b.name, title: e.title, ver: `${e.ver >> 8}.${e.ver & 255}`, author: e.author, cat: e.cat, text: e.text, warn: e.warn, size: b.data.length });

@@ -30,7 +30,7 @@ without a server (tested by `node tests/bundle_test.cjs`).
 | --- | --- | --- |
 | 1 | processor, start-up, display, keys, PTT, captions and the clean shot | works |
 | 2 | both flash chips kept in the browser: settings, channels, apps; a backup file | works |
-| 3 | installing and running mini apps | works: the 59 of [UV-5R-Mini-Apps](https://github.com/michalsiman/UV-5R-Mini-Apps) are in the page, others from a built `.bin`. Building from source in the page: to do |
+| 3 | installing and running mini apps | works: the 66 of [UV-5R-Mini-Apps](https://github.com/MegaTheLEGEND/UV-5R-Mini-Apps) and [its fork](https://github.com/michalsiman/UV-5R-Mini-Apps) are in the page, others from a built `.bin` or from an address, also as source |
 | 4 | recording a video in the page: radio, caption and sound; wide, tall or square | works. mp4 where the browser can make it, else webm |
 | 5 | sound | works: the radio's beeps and tones, receiver noise, and a signal with Morse code or a sound file. To do: FM radio, decoded voice, the sound of what is transmitted |
 | 6 | what is on the air: a signal of a chosen level and content, a busy band of made-up stations, APRS packets, DTMF, CTCSS | works for the receiver, the squelch, scanning, the spectrum, APRS and KISS TNC. To do: digital voice, text messages, a computer on the cable |

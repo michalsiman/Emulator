@@ -63,6 +63,25 @@ let refused = 0;
 for (const b of [new Uint8Array(10), new Uint8Array(5000), file('fw/firmware.bin')]) try { shelf.put(e.ext, b); } catch { refused++; }
 check('what is not an app is refused', refused === 3);
 
+e = await radio();
+e.pass(4000);
+for (const k of '145650') e.tap(k);
+e.pass(2000);
+const kept = e.flash();
+e = await radio({ ...kept, firmware: 'an older one' });
+e.pass(4000);
+check('another firmware in it: the frequency is still there', /1 4 5 \. 6 5/.test(e.ask('!screen').join()));
+e.powerOff();
+e.key(8);
+e.powerOn();
+e.pass(3000);
+e.keyUp();
+e.pass(1000);
+check('EXIT held at power-on: safe mode', /S A F E/.test(e.ask('!screen').join()));
+e.powerOn();
+e.pass(4000);
+check('and not the next time', !/S A F E/.test(e.ask('!screen').join()));
+
 const t = Date.now(), m = e.ms;
 e.pass(20000);
 console.log('speed: %f times real time', ((e.ms - m) / (Date.now() - t)).toFixed(1));
