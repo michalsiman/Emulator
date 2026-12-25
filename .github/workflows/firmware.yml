@@ -12,7 +12,7 @@ on:
       tag:
         description: 'Release to build, such as v1.0.26 (empty: the newest, if it is not here yet)'
         default: ''
-  push:                                         # a change of this, the core or the tools: the whole build and its tests, without a proposal
+  push:                                         # a change of this, the core or the tools: the firmware that is here is built and tested again, without a proposal
     branches-ignore: [main]
     paths: ['.github/workflows/firmware.yml', 'core/**', 'tests/**', 'tools/**']
 
@@ -51,6 +51,8 @@ jobs:
           if [ -n "$ASKED" ]; then
             echo "$ASKED" | grep -qE '^v[0-9]+(\.[0-9]+)+$' || { echo "not a release: use a tag such as $newest"; exit 1; }
             tag=$ASKED
+          elif [ "$EVENT" = push ]; then       # the firmware that is here, built again
+            tag=$(python3 -c "import json; print(json.load(open('web/fw/firmware.json'))['commit'])")
           elif [ "$EVENT" = schedule ] || [ "$EVENT" = workflow_dispatch ]; then
             # v1.0.26+56 is v1.0.26 and 56 commits, so v1.0.26 is not new
             if [ "$(printf '%s\n%s\n' "${have%%+*}" "$newest" | sort -V | tail -1)" = "${have%%+*}" ]; then echo "nothing new"; exit 0; fi
@@ -78,7 +80,8 @@ jobs:
 
       - name: The firmware's source, the apps and the instruction set
         run: |
-          git clone -q --branch "$TAG" "$SOURCE" Open-UV5R-Mini
+          git clone -q "$SOURCE" Open-UV5R-Mini
+          git -C Open-UV5R-Mini checkout -q "$TAG"
           git clone -q --depth 1 https://github.com/michalsiman/UV-5R-Mini-Apps    # it has apps the original does not
           git clone -q --depth 1 https://github.com/MegaTheLEGEND/UV-5R-Mini-Apps apps-original
           git clone -q --depth 1 https://github.com/jvitkauskas/pi32v2-isa
