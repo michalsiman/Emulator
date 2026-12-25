@@ -12,9 +12,9 @@ on:
       tag:
         description: 'Release to build, such as v1.0.26 (empty: the newest, if it is not here yet)'
         default: ''
-  push:                                         # a change of this, the core or the tools: the firmware that is here is built and tested again, without a proposal
+  push:                                         # a change of this, the core, the page or the tools: the firmware that is here is built and tested again, without a proposal
     branches-ignore: [main]
-    paths: ['.github/workflows/firmware.yml', 'core/**', 'tests/**', 'tools/**']
+    paths: ['.github/workflows/firmware.yml', 'core/**', 'tests/**', 'tools/**', 'web/**']
 
 permissions:
   contents: read
