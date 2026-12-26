@@ -58,6 +58,7 @@ without a server (tested by `node tests/bundle_test.cjs`).
 | `web/app.js`, `index.html`, `style.css` | the page |
 | `web/air.js` | the stations and packets around the radio |
 | `web/sstv.js` | a picture as SSTV sound, for the radio with the receive-audio wire (a hardware mod, simulated in `core/board.c`) |
+| `web/digital.js`, `digital.json` | made-up calls in P25, NXDN48 and DMR for the same wire. `tools/digital.py` makes the second |
 | `web/lang.js` | the page's words in 21 languages. The radio's display is the firmware's |
 | `.github/workflows/firmware.yml` | looks for a new firmware release once a day, builds and tests it, and proposes it as a pull request |
 | `web/sources.js` | apps from an address: a GitHub repository, a folder or file of one, a `.bin`, a page with links to them; and newer versions there |
@@ -87,6 +88,7 @@ firmware, and `make apps` the mini apps: they need checkouts of Open UV-5R Mini 
 | `node tests/air_test.mjs` | what the radio receives: level, squelch, DTMF, the spectrum, packets in APRS and KISS TNC, a busy band |
 | `node tests/display_test.mjs` | the firmware in each language of its display |
 | `node tests/sstv_test.mjs` | the receive-audio wire: SSTV pictures sent on the air and drawn by the SSTV app |
+| `node tests/digital_test.mjs` | those calls: the P25, NXDN and DMR apps show who talks and decode the voice |
 | `node tests/look_test.cjs` | the colours of the radio, half the size, the dark ground, the panel in one and two columns (needs Playwright) |
 | `node tests/guide_test.cjs` | the guide for a first visit, on a desk and a phone (needs Playwright) |
 | `node tests/sources_test.cjs` | apps from an address: built, updated, what can't be read (GitHub is played, the compiler is real; needs Playwright) |

@@ -137,6 +137,14 @@ const check = (what, ok) => { console.log((ok ? 'ok    ' : 'FAIL  ') + what); ba
   await p.click('#sstv');
   await p.waitForTimeout(200);
   check('and stopped', await p.textContent('#sstv') === 'Poslat SSTV obrázek');
+  await p.selectOption('#digitalkind', 'nxdn48');
+  await p.click('#digital');
+  await p.waitForTimeout(1300);
+  check('a digital call: ' + await p.textContent('#digital'), /Zastavit hovor 0:01/.test(await p.textContent('#digital')));
+  await p.click('#sstv');
+  await p.waitForTimeout(300);
+  check('the other takes its place', await p.textContent('#digital') === 'Poslat digitální hovor' && /Zastavit obrázek/.test(await p.textContent('#sstv')));
+  await p.click('#sstv');
   const goDark = page => page.evaluate(() => { const e = window.emulator, from = e.ms; while (e.lights.back && e.ms - from < 300000) e.pass(500); return e.ms - from; });
   check('no word on the display while it is lit', !(await p.isVisible('#dim')));
   const took = await goDark(p);

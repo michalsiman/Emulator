@@ -264,6 +264,26 @@
 31563310,
 "WIRE_Filled",
 1
+],
+[
+31588400,
+"FMRX_PcmStart",
+1
+],
+[
+31588500,
+"FMRX_PcmPut",
+1
+],
+[
+31588574,
+"FMRX_PcmQueued",
+1
+],
+[
+31588588,
+"FMRX_PcmStop",
+1
 ]
 ],
 "ramfuncEnd": [

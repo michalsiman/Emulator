@@ -27,6 +27,7 @@ SOUND = {n: n for n in ('FMRX_Beep', 'FMRX_Tone2', 'FMRX_BeepCancel')}
 TIME = {'SYSTEM_Raw': 'raw clock'}
 # The converter on the receive-audio wire: its samples come from the page (core/board.c).
 WIRE = {n: n for n in ('WIRE_Start', 'WIRE_Stop', 'WIRE_On', 'WIRE_Count', 'WIRE_Filled')}
+VOICE = {n: n for n in ('FMRX_PcmStart', 'FMRX_PcmPut', 'FMRX_PcmQueued', 'FMRX_PcmStop')}
 
 
 def symbols(nm, elf):
@@ -43,7 +44,7 @@ def pack(nm, build, name='', commit='', lang=''):
     missing = [n for n in SYSTEM if n not in system and n != 'UART_PauseRx']
     if missing:
         raise SystemExit('not in this build: ' + ', '.join(missing))
-    extra = [[system[n], h, 1] for n, h in {**BT, **CALIB, **TIME, **SOUND, **WIRE}.items() if n in system]
+    extra = [[system[n], h, 1] for n, h in {**BT, **CALIB, **TIME, **SOUND, **WIRE, **VOICE}.items() if n in system]
     return {'name': name, 'commit': commit, **({'lang': lang} if lang else {}), 'hooks': hooks, 'page': extra,
             'ramfuncEnd': [core['__ramfunc_end'], system['__ramfunc_end']]}
 

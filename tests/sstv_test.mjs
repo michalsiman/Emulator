@@ -20,7 +20,7 @@ async function send(mode, { wire = true, off = 0, dbm = -75 } = {}) {
   if (!e.openApp('SSTV')) return check('SSTV opens', false);
   run(1500);
   const sound = card(mode);
-  a.picture(sound, dbm);
+  a.send(sound, dbm);
   if (off) e.x.emu_station(20, e.tuned + off, dbm, 0);
   run(sound.length / 24 / 2);
   const half = (e.ask('!screen') || []).join('\n');

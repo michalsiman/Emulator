@@ -94,6 +94,7 @@ export class Emulator {
   powerOn() {
     this.x.emu_power_on(1);
     this.starts = (this.starts || 0) + 1;
+    this.goal = undefined;
     this.sound(-1, null);
     this.state = 'on';
     if (this.down >= 0) this.key(this.down);    // held while it was switched on: EXIT is the firmware's safe mode
@@ -105,8 +106,12 @@ export class Emulator {
   // instead of freezing the page.
   run(ms, most = 40e6) {
     if (this.state !== 'on') return;
-    this.feed(ms);
-    const r = this.x.emu_run(this.x.emu_clock() + ms, most);
+    // The firmware looks at the clock now and then, in heavy work only every 30 ms: what one run went too far, the next waits
+    const now = this.x.emu_clock();
+    this.goal = Math.max(now - 100, Math.min(now, this.goal ?? now) + ms);
+    if (this.goal <= now) return;
+    this.feed(this.goal - now);
+    const r = this.x.emu_run(this.goal, most);
     if (r === 2) this.powerOn();                // the firmware restarted the chip
     if (r === 3) this.state = 'stopped';
     if (r === 4) this.state = 'off';            // it let go of its own power latch
@@ -238,7 +243,14 @@ export class Emulator {
   get ears() {
     const { x } = this;
     return { open: this.state === 'on' && !this.transmits && !!(x.emu_port_b() & 1 << 8) && !!(x.emu_bk(0x47) >> 8 & 15),
-      volume: (x.emu_bk(0x48) >> 4 & 63) / 63, signal: this.heardStation >= 0 };
+      // the gain, and the chip's own DAC gain: apps that decode a signal set that to 0, and it is hardly heard
+      volume: (x.emu_bk(0x48) >> 4 & 63) / 63 * (x.emu_bk(0x48) & 15 ? 1 : 0.03), signal: this.heardStation >= 0 };
+  }
+
+  // An app's own sound since the last time: decoded voice, 8 000 samples a second
+  voice() {
+    const n = this.x.emu_pcm_take();
+    return n ? new Int16Array(this.x.memory.buffer, this.x.emu_pcm(), n).slice() : null;
   }
 
   // The tones begun since the last time: {at (ms from now, below 0: ago), hz, hz2, ms}; one ends the one before it

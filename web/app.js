@@ -5,6 +5,7 @@ import * as sources from './sources.js';
 import { Speaker } from './audio.js';
 import { Air } from './air.js';
 import { encode, MODES } from './sstv.js';
+import { call } from './digital.js';
 import { T, best } from './lang.js';
 import { Guide } from './guide.js';
 import { Scene, Recorder } from './scene.js';
@@ -145,7 +146,7 @@ function showApps() {
     b.append(a.title, s);
     if (stale(a, here.get(a.name))) { s.textContent = t('hasnew'); s.className = 'new'; } else if (here.has(a.name)) { s.textContent = t('installed'); s.className = 'in'; }
     b.setAttribute('aria-pressed', a.name === chosen?.name);
-    b.onclick = () => { chosen = a; note(''); showApps(); if (/PC6/.test(a.warn)) $('hw').open = true; };
+    b.onclick = () => { chosen = a; note(''); showApps(); if (/PC6|pin 34/.test(a.warn)) $('hw').open = true; };
     li.append(b);
     return li;
   }));
@@ -424,6 +425,7 @@ function words() {
   $('version').textContent = version && version + '.';
   $('sstvpic').setAttribute('aria-label', t('picture'));
   $('sstvmode').setAttribute('aria-label', 'SSTV');
+  $('digitalkind').setAttribute('aria-label', t('digitalkind'));
   $('url').placeholder = 'https://github.com/…';
   $('fw').textContent = version;
   if (emu) $('fw').href = `https://github.com/MegaTheLEGEND/Open-UV5R-Mini/commit/${emu.pack.commit}`;
@@ -492,24 +494,36 @@ $('sstvinput').onchange = async () => {
   if (!f) return;
   try { own = await createImageBitmap(f); $('sstvpic').value = 'file'; preview(); } catch { alert(t('badpicture')); }
 };
-let sending = '';
+let sending = false;
 $('sstv').onclick = () => {
   if (!air) return;
-  if (air.show) { air.picture(null); return; }
-  if (!$('wire').checked) { $('wire').checked = true; $('wire').onchange(); }       // nothing would come of it without
+  if (air.show) { const was = air.show.what; air.send(null); if (was === 'sstv') return; }
+  soldered();
   const mode = $('sstvmode').value, { w, h } = MODES[mode], c = document.createElement('canvas'), x = c.getContext('2d');
   c.width = w;
   c.height = h;
   drawCard(x, w, h);
   const sound = encode(x.getImageData(0, 0, w, h).data, mode);
-  if (air.picture(sound, +$('level').value)) speaker.picture(sound);
+  if (air.send(sound, +$('level').value)) speaker.sent(sound);
 };
-function sstvLabel() {
+const soldered = () => { if (!$('wire').checked) { $('wire').checked = true; $('wire').onchange(); } };        // nothing would come of it without
+let calls = null;
+$('digital').onclick = async () => {
+  if (!air) return;
+  if (air.show) { const was = air.show.what; air.send(null); if (was === 'digital') return; }
+  soldered();
+  calls ??= JSON.parse(new TextDecoder().decode(await load('digital.json')));
+  const sound = call(calls, $('digitalkind').value);
+  if (air.send(sound, +$('level').value, 'digital')) speaker.sent(sound);
+};
+function sentLabels() {
   const s = air?.show, clock = ms => `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, '0')}`;
-  const now = s ? `${t('sstvstop')} ${clock(emu.ms - s.from)} / ${clock(s.ms)}` : t('sstv');
-  if (sending && !s) speaker.picture(null);
-  sending = s ? 'on' : '';
-  if ($('sstv').textContent !== now) $('sstv').textContent = now;
+  for (const [id, stop] of [['sstv', 'sstvstop'], ['digital', 'digitalstop']]) {
+    const now = s?.what === id ? `${t(stop)} ${clock(emu.ms - s.from)} / ${clock(s.ms)}` : t(id);
+    if ($(id).textContent !== now) $(id).textContent = now;
+  }
+  if (sending && !s) speaker.sent(null);
+  sending = !!s;
 }
 preview();
 
@@ -540,6 +554,8 @@ function frame(now) {
     emu.run(Math.min(now - before, 100));       // after a pause the radio goes on from where it was
     if (emu.starts !== power) { power = emu.starts; air.again(); }     // it was switched on anew
     air.tick();
+    const voice = emu.voice();
+    if (voice) speaker.voice(voice, 0.8);
     speaker.play(emu.ears, air.heard, emu.tones());
     keep(false);
     emu.draw(image.data);
@@ -551,7 +567,7 @@ function frame(now) {
   const s = error ? t('failed') + error : !emu ? t('loading') : emu.state === 'off' ? t('isoff') : emu.state === 'stopped' ? t('stopped') + emu.message
     : emu.transmits ? t('tx') : t('running');
   if ($('status').textContent !== s) $('status').textContent = s;
-  sstvLabel();
+  sentLabels();
   // the firmware puts its light out after a while, which looks like a radio that is off
   const dark = !error && emu && emu.state === 'on' && !emu.lights.back, dim = $('dim');
   darkSince = dark ? darkSince || performance.now() : 0;

@@ -103,15 +103,29 @@ export class Speaker {
     this.loops.file = this.loop(this.sound, this.band);
   }
 
-  // The sound of an SSTV picture (Int16Array, 24 000 a second), from now on; null: no more
-  picture(samples) {
+  // The sound of an SSTV picture or a digital signal (Int16Array, 24 000 a second), from now on; null: no more
+  sent(samples) {
     this.wake();
-    this.loops.picture?.end();
-    delete this.loops.picture;
+    this.loops.sent?.end();
+    delete this.loops.sent;
     if (!samples) return;
     const b = this.ctx.createBuffer(1, samples.length, 24000);
     b.getChannelData(0).set(Float32Array.from(samples, x => x / 6000));
-    this.loops.picture = this.loop(b, this.band);
+    this.loops.sent = this.loop(b, this.band);
+  }
+
+  // An app's own sound, decoded voice (Int16Array, 8 000 a second), one piece after the other
+  voice(samples, volume) {
+    const c = this.ctx;
+    if (!c || c.state !== 'running') return;
+    const b = c.createBuffer(1, samples.length, 8000), s = c.createBufferSource(), g = c.createGain();
+    b.getChannelData(0).set(Float32Array.from(samples, x => x / 32768));
+    s.buffer = b;
+    g.gain.value = volume;
+    s.connect(g).connect(this.line);
+    if (!(this.next > c.currentTime)) this.next = c.currentTime + 0.08;       // the first: a little to spare
+    s.start(this.next);
+    this.next += b.duration;
   }
 
   mute(off) {

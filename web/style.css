@@ -77,6 +77,9 @@ label.slide input[type=range]:not([type=checkbox]) { flex: 1 1 110px; width: aut
 .card { display: flex; gap: 10px; align-items: center; }
 .card canvas { width: 112px; height: 84px; flex: none; border-radius: 4px; background: #000; }
 .card div { flex: 1; min-width: 0; }
+#panel #digitalrow { flex-wrap: nowrap; margin-top: 10px; }
+#digitalrow select { width: auto; margin: 0; }
+#panel #digitalrow button { flex: 1; min-width: 0; }
 #hw button { width: 100%; font-variant-numeric: tabular-nums; }
 .line[hidden] { display: none; }
 .line select { flex: 1; min-width: 0; margin: 0; }

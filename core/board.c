@@ -383,7 +383,8 @@ void io_write(u32 a, u32 v, int n)
 	X(RET0, "return 0") X(RET1, "return 1") X(PA_BIAS, "pa bias") X(PA_GAIN, "pa gain") X(CALIB_BYTE, "calib byte") \
 	X(BT_INIT, "bt init") X(BT_RAW, "bt raw") X(BT_IS_ON, "bt is on") X(RAW, "raw clock") \
 	X(BEEP, "FMRX_Beep") X(TONE2, "FMRX_Tone2") X(BEEP_END, "FMRX_BeepCancel") \
-	X(WIRE_START, "WIRE_Start") X(WIRE_STOP, "WIRE_Stop") X(WIRE_ON, "WIRE_On") X(WIRE_COUNT, "WIRE_Count") X(WIRE_FILLED, "WIRE_Filled")
+	X(WIRE_START, "WIRE_Start") X(WIRE_STOP, "WIRE_Stop") X(WIRE_ON, "WIRE_On") X(WIRE_COUNT, "WIRE_Count") X(WIRE_FILLED, "WIRE_Filled") \
+	X(PCM_START, "FMRX_PcmStart") X(PCM_PUT, "FMRX_PcmPut") X(PCM_QUEUED, "FMRX_PcmQueued") X(PCM_STOP, "FMRX_PcmStop")
 enum {
 #define X(id, name) H_##id,
 	HOOKS(X)
@@ -591,6 +592,8 @@ EXPORT s16 *emu_wire(void) { return wire_ring; }
 EXPORT u32 emu_wire_size(void) { return WIRE_RING; }
 EXPORT void emu_wire_set(int there, int who) { wire_there = there; wire_station = who; }
 EXPORT void emu_wire_has(u32 from, u32 to) { wire_from = from; wire_to = to; }
+EXPORT s16 *emu_pcm(void);
+EXPORT u32 emu_pcm_take(void);
 EXPORT int emu_wire_on(void) { return wire_tap != 0; }
 EXPORT u32 emu_tuned(void) { return tuned(); }
 
@@ -702,6 +705,23 @@ static void bk_write(u32 r, u32 v)
 	}
 }
 
+/* ---- an app's own sound ----
+ *
+ * Decoded voice, 8 000 samples a second: src/platform/jl_sdk/fmrx.c keeps 512 and plays them. Here they go to the page as
+ * they come, and what is left of the queue is told from the time. */
+#define PCM_KEEP 512
+static s16 pcm[16384];
+static u32 pcm_n;                               /* not yet taken by the page */
+static u32 pcm_queued, pcm_time;
+static int pcm_on;
+
+static u32 pcm_left(void)
+{
+	u32 now = wire_now() / 3, gone = now - pcm_time;
+	pcm_time = now;
+	return pcm_queued = gone < pcm_queued ? pcm_queued - gone : 0;
+}
+
 static void do_hook(int h)
 {
 	wire_look = 0;                                  /* time may have passed in it */
@@ -811,6 +831,18 @@ static void do_hook(int h)
 		wire_count = 0;
 		ret(1);
 		break;
+	case H_PCM_START: pcm_on = 1; pcm_queued = 0; pcm_time = wire_now() / 3; ret(1); break;
+	case H_PCM_STOP: pcm_on = 0; pcm_queued = 0; ret(0); break;
+	case H_PCM_QUEUED: ret(pcm_left()); break;
+	case H_PCM_PUT: {
+		u32 n = 0, room = pcm_on ? PCM_KEEP - pcm_left() : 0;
+		for (; n < R[1] && n < room; n++)
+			if (pcm_n < sizeof pcm / sizeof *pcm)
+				pcm[pcm_n++] = (s16)mem_read(R[0] + 2 * n, 2);
+		pcm_queued += n;
+		ret(n);
+		break;
+	}
 	case H_WIRE_STOP: wire_tap = 0; ret(0); break;
 	case H_WIRE_ON: ret(wire_tap != 0); break;
 	case H_WIRE_COUNT: ret(wire_count); break;
@@ -1029,6 +1061,8 @@ EXPORT void emu_power_on(int real_time)
 	memset(station, 0, sizeof station);
 	fsk_len = dtmf_n = squelch_open = 0;
 	wire_tap = wire_busy = 0;
+	pcm_on = 0;
+	pcm_n = pcm_queued = 0;
 	wire_from = wire_to = 0;
 	ctc1 = sent_n = sent_len = 0;
 	cpu_reset();
@@ -1084,6 +1118,8 @@ EXPORT void emu_dtmf(int code) { if (dtmf_n < (int)sizeof dtmf) dtmf[dtmf_n++] =
 EXPORT u8 *emu_sent(void) { return sent; }
 EXPORT u32 emu_sent_take(void) { u32 n = sent_len; sent_len = 0; return n; }
 EXPORT void emu_battery(int adc) { battery = adc; }     /* the converter's result, 10.875 mV a step; -1 not set */
+s16 *emu_pcm(void) { return pcm; }
+u32 emu_pcm_take(void) { u32 n = pcm_n; pcm_n = 0; return n; }
 EXPORT const void *emu_tones(void) { return tone; }
 EXPORT u32 emu_tones_take(void) { u32 n = tones; tones = 0; return n; }
 EXPORT u32 emu_nor_writes(void) { return nor_writes; }

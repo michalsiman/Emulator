@@ -3,7 +3,7 @@
 
 export const OWN = 0;                           // the station you control
 const BUSY = 1;                                 // the others start here
-const PICTURE = 20;                             // sends an SSTV picture
+const WIRED = 20;                               // sends an SSTV picture or a digital call, for the wire
 
 // [frequency, dBm, what it carries, seconds between starts, seconds on, first start, CTCSS in 0.1 Hz]
 export const BAND = [
@@ -86,7 +86,7 @@ export class Air {
     this.own = null;
     this.was = [];
     this.sent = 0;
-    this.show = null;                           // the picture on the air: {from, ms}
+    this.show = null;                           // the picture or call on the air: {what, from, ms}
     this.regulars = Array.from({ length: 9 }, station);      // of the busy band: they are heard again and again
   }
 
@@ -99,7 +99,7 @@ export class Air {
   // Call it as the radio's time passes: stations come and go
   tick() {
     const s = this.emu.ms / 1000;
-    if (this.show && this.emu.ms - this.show.from >= this.show.ms) this.picture(null);
+    if (this.show && this.emu.ms - this.show.from >= this.show.ms) this.send(null);
     BAND.forEach(([f, dbm, what, every, on, first, tone], k) => {
       const now = this.busy && s >= first && (s - first) % every < on, was = !!this.was[k];
       if (now === was) return;
@@ -109,12 +109,12 @@ export class Air {
     });
   }
 
-  // A picture's sound (24 000 a second) on the frequency the receiver is on; null: no more
-  picture(samples, dbm = -75) {
+  // A sound (24 000 a second) on the frequency the receiver is on; null: no more
+  send(samples, dbm = -75, what = 'sstv') {
     const f = this.emu.tuned;
-    this.show = samples && f ? { from: this.emu.ms, ms: samples.length / 24 } : null;
-    this.emu.station(PICTURE, this.show ? f : 0, dbm, 0);
-    this.emu.sound(PICTURE, this.show ? samples : null);
+    this.show = samples && f ? { what, from: this.emu.ms, ms: samples.length / 24 } : null;
+    this.emu.station(WIRED, this.show ? f : 0, dbm, 0);
+    this.emu.sound(WIRED, this.show ? samples : null);
     return !!this.show;
   }
 
@@ -135,6 +135,6 @@ export class Air {
   // What the speaker carries now: 'talk', 'morse', 'packet', your own signal's, or '' when nothing is heard
   get heard() {
     const n = this.emu.heardStation;
-    return n < 0 ? '' : n === PICTURE ? 'picture' : n === OWN ? this.own?.what || '' : BAND[n - BUSY]?.[2] || '';
+    return n < 0 ? '' : n === WIRED ? 'sent' : n === OWN ? this.own?.what || '' : BAND[n - BUSY]?.[2] || '';
   }
 }

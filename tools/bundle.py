@@ -23,14 +23,14 @@ def b64(name):
 
 def main():
     names = ['emu.wasm', 'fw/firmware.json', 'fw/firmware.bin'] + sorted(os.path.relpath(f, WEB).replace(os.sep, '/') for f in glob.glob(os.path.join(WEB, 'apps', '*')))
-    names.append('make/src.json')
+    names += ['make/src.json', 'digital.json']
     make = sorted(f for f in os.listdir(os.path.join(WEB, 'make')) if f.endswith('.js') and f != 'build-worker.js')
     # the modules by an import map, the files (what the page would fetch) in window.FILES
     def bare(m):                                # a module in a data: URL can only import by such names
         here = 'emulator/' + m[:m.rfind('/') + 1]
         return re.sub(r"(from |import\()'\./", lambda x: x.group(1) + "'" + here, text(m))
     modules = {'emulator/' + m: 'data:text/javascript;base64,' + base64.b64encode(bare(m).encode()).decode()
-               for m in ('emulator.js', 'shelf.js', 'store.js', 'audio.js', 'radio.js', 'scene.js', 'air.js', 'lang.js', 'guide.js', 'sources.js', 'sstv.js') + tuple('make/' + f for f in make)}
+               for m in ('emulator.js', 'shelf.js', 'store.js', 'audio.js', 'radio.js', 'scene.js', 'air.js', 'lang.js', 'guide.js', 'sources.js', 'sstv.js', 'digital.js') + tuple('make/' + f for f in make)}
 
     def joined(m):                              # a worker has no import map, and may not import from a page opened as a file
         s = text('make/' + m)
