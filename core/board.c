@@ -382,7 +382,8 @@ void io_write(u32 a, u32 v, int n)
 	X(FLASH_READ, "FLASH_Read") X(FLASH_ERASE, "FLASH_Erase4K") X(FLASH_PROGRAM, "FLASH_Program") X(FLASH_DROP, "FLASH_DropCache") \
 	X(RET0, "return 0") X(RET1, "return 1") X(PA_BIAS, "pa bias") X(PA_GAIN, "pa gain") X(CALIB_BYTE, "calib byte") \
 	X(BT_INIT, "bt init") X(BT_RAW, "bt raw") X(BT_IS_ON, "bt is on") X(RAW, "raw clock") \
-	X(BEEP, "FMRX_Beep") X(TONE2, "FMRX_Tone2") X(BEEP_END, "FMRX_BeepCancel")
+	X(BEEP, "FMRX_Beep") X(TONE2, "FMRX_Tone2") X(BEEP_END, "FMRX_BeepCancel") \
+	X(WIRE_START, "WIRE_Start") X(WIRE_STOP, "WIRE_Stop") X(WIRE_ON, "WIRE_On") X(WIRE_COUNT, "WIRE_Count") X(WIRE_FILLED, "WIRE_Filled")
 enum {
 #define X(id, name) H_##id,
 	HOOKS(X)
@@ -513,6 +514,86 @@ static int rssi(int *who)
 
 static int receiving(void) { return bk[0x30] && !(bk[0x30] & 2); }
 
+/* ---- the receive-audio wire ----
+ *
+ * A change some owners make to the radio (docs/RX-WIRE.md of Open UV-5R Mini): the BK4819's audio goes to PC6 too, where
+ * the processor reads it 24 000 times a second on Timer 1's interrupt. There are no interrupts here: src/driver/wire.c
+ * is replaced, and what it was given to call gets its 32 samples when their time has come, between two instructions,
+ * with every register put back after it. The sound of one station comes from the page; its place in the ring is the
+ * radio's time. How loud noise is beside a weak signal is a guess. */
+#define WIRE_BLOCK 32
+#define WIRE_RING  65536u
+#define WIRE_BACK  0x021FFF00u                  /* where the called function returns to: nothing is there */
+#define IPMASK     0x10F1A8u
+static s16 wire_ring[WIRE_RING];
+static u32 wire_from, wire_to;                  /* the samples that are there, by their time */
+static int wire_there, wire_station = -1;       /* is the wire soldered in; whose sound the ring has */
+static u32 wire_tap, wire_at, wire_count, wire_seed = 1;
+static u64 wire_look;                           /* no need to look at the clock before this many steps */
+static int wire_busy;
+static Cpu wire_keep;
+
+static u32 wire_now(void)                       /* the time in samples: 24 a millisecond */
+{
+	u64 part = clock_part + (cpu.steps - clock_steps) * 1000 / STEPS_PER_MS;
+	return clock_ms * 24 + (u32)(part * 24 / 1000);
+}
+
+static int wire_noise(int size)                 /* -size to size */
+{
+	wire_seed = wire_seed * 1103515245u + 12345;
+	return (int)((wire_seed >> 16 & 0x7FFF) * (u32)(2 * size + 1) >> 15) - size;
+}
+
+static void wire_block(void)
+{
+	u32 now = wire_now();
+	if ((s32)(now - wire_at) < WIRE_BLOCK) {
+		wire_look = cpu.steps + (u64)(WIRE_BLOCK - (s32)(now - wire_at)) * (STEPS_PER_MS / 24);
+		return;
+	}
+	if (cpu.then >= 0 || io_read(IPMASK, 4))             /* in an if-block, or interrupts are held */
+		return;
+	int who = -1, noise = 2600, l = receiving() ? strongest(&who) : 0;
+	if (who >= 0 && l > 66)                         /* it gets quieter by half each 4 dB over the noise */
+		noise >>= (l - 66) / 8 < 7 ? (l - 66) / 8 : 7;
+	wire_keep = cpu;
+	wire_busy = 1;
+	cpu.sp = (cpu.sp - 2 * WIRE_BLOCK - 32) & ~7u;
+	for (u32 k = 0; k < WIRE_BLOCK; k++) {
+		int v = -672 + (wire_there ? receiving() ? wire_noise(noise) : 0 : wire_noise(16));
+		u32 t = wire_at + k;
+		if (wire_there && who >= 0 && who == wire_station && t - wire_from < wire_to - wire_from)
+			v += wire_ring[t % WIRE_RING];
+		v = v > 8176 ? 8176 : v < -8192 ? -8192 : v & ~15;       /* ten bits, as the converter has them */
+		mem_write(cpu.sp + 2 * k, (u32)v & 0xFFFF, 2);
+	}
+	wire_at += WIRE_BLOCK;
+	wire_count += WIRE_BLOCK;
+	if (now - wire_at > 24000)                      /* it slept: what was missed is gone */
+		wire_at = now;
+	cpu.R[0] = cpu.sp;
+	cpu.R[1] = WIRE_BLOCK;
+	cpu.rets = WIRE_BACK;
+	cpu.pc = wire_tap;
+}
+
+static void wire_done(void)
+{
+	u64 steps = cpu.steps;
+	cpu = wire_keep;
+	cpu.steps = steps;
+	wire_busy = 0;
+	wire_look = 0;
+}
+
+EXPORT s16 *emu_wire(void) { return wire_ring; }
+EXPORT u32 emu_wire_size(void) { return WIRE_RING; }
+EXPORT void emu_wire_set(int there, int who) { wire_there = there; wire_station = who; }
+EXPORT void emu_wire_has(u32 from, u32 to) { wire_from = from; wire_to = to; }
+EXPORT int emu_wire_on(void) { return wire_tap != 0; }
+EXPORT u32 emu_tuned(void) { return tuned(); }
+
 static int squelch(void)
 {
 	int who, l, limit;
@@ -623,6 +704,7 @@ static void bk_write(u32 r, u32 v)
 
 static void do_hook(int h)
 {
+	wire_look = 0;                                  /* time may have passed in it */
 	u32 *R = cpu.R;
 	switch (h) {
 	case H_DELAY_CORE: ret(R[0]); break;
@@ -719,6 +801,20 @@ static void do_hook(int h)
 		break;
 	case H_ADV_START: ret(1); break;
 	case H_ADV_STOP: ret(0); break;
+	case H_WIRE_START:
+		if (wire_tap || !R[0]) {
+			ret(0);
+			break;
+		}
+		wire_tap = R[0];
+		wire_at = wire_now();
+		wire_count = 0;
+		ret(1);
+		break;
+	case H_WIRE_STOP: wire_tap = 0; ret(0); break;
+	case H_WIRE_ON: ret(wire_tap != 0); break;
+	case H_WIRE_COUNT: ret(wire_count); break;
+	case H_WIRE_FILLED: ret(0); break;
 	case H_BK_READ: ret(timed ? bk_read(R[0] & 127) : bk_read_plain(R[0] & 127)); break;
 	case H_BK_WRITE: bk_write(R[0] & 127, R[1] & 0xFFFF); ret(0); break;
 	case H_SYSTEM_START: phase = 1; break;
@@ -804,6 +900,11 @@ static void rom(void)
 
 static void one(void)
 {
+	if (wire_busy) {
+		if (cpu.pc == WIRE_BACK)
+			wire_done();
+	} else if (wire_tap && cpu.steps >= wire_look)
+		wire_block();
 	u32 pc = cpu.pc;
 	if (pc >= ROM_BASE) {
 		for (int k = 0; k < 16 && hook_ram[phase][k].at; k++)
@@ -927,6 +1028,8 @@ EXPORT void emu_power_on(int real_time)
 	tones = 0;
 	memset(station, 0, sizeof station);
 	fsk_len = dtmf_n = squelch_open = 0;
+	wire_tap = wire_busy = 0;
+	wire_from = wire_to = 0;
 	ctc1 = sent_n = sent_len = 0;
 	cpu_reset();
 }

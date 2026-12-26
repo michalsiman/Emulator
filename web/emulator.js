@@ -94,6 +94,7 @@ export class Emulator {
   powerOn() {
     this.x.emu_power_on(1);
     this.starts = (this.starts || 0) + 1;
+    this.sound(-1, null);
     this.state = 'on';
     if (this.down >= 0) this.key(this.down);    // held while it was switched on: EXIT is the firmware's safe mode
   }
@@ -104,6 +105,7 @@ export class Emulator {
   // instead of freezing the page.
   run(ms, most = 40e6) {
     if (this.state !== 'on') return;
+    this.feed(ms);
     const r = this.x.emu_run(this.x.emu_clock() + ms, most);
     if (r === 2) this.powerOn();                // the firmware restarted the chip
     if (r === 3) this.state = 'stopped';
@@ -202,6 +204,28 @@ export class Emulator {
     return Math.round(mhz * 1e5);
   }
   battery(volts) { this.x.emu_battery(Math.round(volts / 0.010875)); }
+
+  // The receive-audio wire, a change to the radio: is it there?
+  set wire(on) { this.wired = on; this.x.emu_wire_set(on ? 1 : 0, this.track ? this.track.station : -1); }
+  get wire() { return !!this.wired; }
+  get tuned() { return this.x.emu_tuned(); }    // where the receiver is, in 10 Hz
+
+  // The sound (24 000 a second, Int16Array) of a station from now on, as the wire carries it; null: no more
+  sound(station, samples) {
+    this.track = samples && { station, samples, from: this.x.emu_clock() * 24, at: 0 };
+    this.x.emu_wire_has(0, 0);
+    this.wire = this.wire;
+  }
+
+  // the next of it into the core's ring, a little more than the time that is about to pass
+  feed(ms) {
+    const s = this.track, x = this.x;
+    if (!s) return;
+    const size = x.emu_wire_size(), ring = new Int16Array(x.memory.buffer, x.emu_wire(), size);
+    const to = Math.min(s.samples.length, (x.emu_clock() + Math.min(ms, 1000) + 500) * 24 - s.from);
+    for (; s.at < to; s.at++) ring[(s.from + s.at) % size] = s.samples[s.at];
+    x.emu_wire_has(Math.max(s.from, s.from + s.at - size), s.from + s.at);
+  }
 
   get lights() {
     const b = this.x.emu_port_b(), on = this.state === 'on';

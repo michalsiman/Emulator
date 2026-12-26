@@ -115,7 +115,7 @@
       <label class="check"><input type="checkbox" id="signal"> <span data-t="signal"></span></label>
       <label><span data-t="freq"></span>
         <span class="row"><input id="freq" inputmode="decimal" autocomplete="off" placeholder="145.500"><button id="fromradio" type="button" data-t="fromradio"></button></span></label>
-      <label><span data-t="level"></span> <output id="dbm"></output>
+      <label class="slide"><span data-t="level"></span> <output id="dbm"></output>
         <input type="range" id="level" min="-125" max="-50" step="1" value="-75"></label>
       <label><span data-t="heard"></span>
         <select id="heard">
@@ -131,8 +131,28 @@
       </div>
       <p id="packetnote" role="status" hidden></p>
       <label class="check"><input type="checkbox" id="busy"> <span data-t="busy"></span></label>
-      <label><span data-t="battery"></span> <output id="volts"></output>
+      <label class="slide"><span data-t="battery"></span> <output id="volts"></output>
         <input type="range" id="battery" min="6" max="8.4" step="0.1" value="8.1"></label>
+      <details id="hw">
+        <summary data-t="hw"></summary>
+        <label class="check"><input type="checkbox" id="wire"> <span data-t="wire"></span></label>
+        <div class="card">
+          <canvas id="card" width="320" height="240"></canvas>
+          <div>
+            <select id="sstvpic">
+              <option value="card" data-t="testcard"></option>
+              <option value="file" data-t="ownpicture"></option>
+            </select>
+            <select id="sstvmode">
+              <option value="robot36">Robot 36 (0:37)</option>
+              <option value="pd120">PD120 (2:07)</option>
+            </select>
+          </div>
+        </div>
+        <button id="sstv"></button>
+        <p data-t="sstvhint"></p>
+        <input id="sstvinput" type="file" accept="image/*" hidden>
+      </details>
     </fieldset>
 
     <fieldset id="captions">

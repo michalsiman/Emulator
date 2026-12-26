@@ -30,7 +30,7 @@ def main():
         here = 'emulator/' + m[:m.rfind('/') + 1]
         return re.sub(r"(from |import\()'\./", lambda x: x.group(1) + "'" + here, text(m))
     modules = {'emulator/' + m: 'data:text/javascript;base64,' + base64.b64encode(bare(m).encode()).decode()
-               for m in ('emulator.js', 'shelf.js', 'store.js', 'audio.js', 'radio.js', 'scene.js', 'air.js', 'lang.js', 'guide.js', 'sources.js') + tuple('make/' + f for f in make)}
+               for m in ('emulator.js', 'shelf.js', 'store.js', 'audio.js', 'radio.js', 'scene.js', 'air.js', 'lang.js', 'guide.js', 'sources.js', 'sstv.js') + tuple('make/' + f for f in make)}
 
     def joined(m):                              # a worker has no import map, and may not import from a page opened as a file
         s = text('make/' + m)

@@ -103,6 +103,17 @@ export class Speaker {
     this.loops.file = this.loop(this.sound, this.band);
   }
 
+  // The sound of an SSTV picture (Int16Array, 24 000 a second), from now on; null: no more
+  picture(samples) {
+    this.wake();
+    this.loops.picture?.end();
+    delete this.loops.picture;
+    if (!samples) return;
+    const b = this.ctx.createBuffer(1, samples.length, 24000);
+    b.getChannelData(0).set(Float32Array.from(samples, x => x / 6000));
+    this.loops.picture = this.loop(b, this.band);
+  }
+
   mute(off) {
     this.on = !off;
     if (this.ctx) this.master.gain.value = this.on ? 1 : 0;

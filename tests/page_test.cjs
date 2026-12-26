@@ -130,6 +130,13 @@ const check = (what, ok) => { console.log((ok ? 'ok    ' : 'FAIL  ') + what); ba
   await p.reload();
   await p.waitForFunction(() => window.emulator && window.emulator.ms > 3500, null, { timeout: 20000 });
   check('and still after a reload', await p.evaluate(() => window.emulator.pack.lang) === 'cs' && await p.inputValue('#lcdlang') === 'cs');
+  await p.click('#hw summary');
+  await p.click('#sstv');
+  await p.waitForTimeout(1300);
+  check('an SSTV picture is on the air, for a radio with the wire: ' + await p.textContent('#sstv'), /Zastavit obrázek 0:01 \/ 0:37/.test(await p.textContent('#sstv')) && await p.isChecked('#wire') && await p.evaluate(() => window.emulator.wire));
+  await p.click('#sstv');
+  await p.waitForTimeout(200);
+  check('and stopped', await p.textContent('#sstv') === 'Poslat SSTV obrázek');
   const goDark = page => page.evaluate(() => { const e = window.emulator, from = e.ms; while (e.lights.back && e.ms - from < 300000) e.pass(500); return e.ms - from; });
   check('no word on the display while it is lit', !(await p.isVisible('#dim')));
   const took = await goDark(p);

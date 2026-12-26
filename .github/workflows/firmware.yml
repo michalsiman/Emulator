@@ -130,6 +130,7 @@ jobs:
           node tests/web_test.mjs || bad=1
           node tests/air_test.mjs || bad=1
           node tests/display_test.mjs || bad=1
+          node tests/sstv_test.mjs || bad=1
           exit $bad
 
       - name: The page

@@ -4,6 +4,7 @@ import * as store from './store.js';
 import * as sources from './sources.js';
 import { Speaker } from './audio.js';
 import { Air } from './air.js';
+import { encode, MODES } from './sstv.js';
 import { T, best } from './lang.js';
 import { Guide } from './guide.js';
 import { Scene, Recorder } from './scene.js';
@@ -117,6 +118,7 @@ function battery() {
 /* ---- mini apps ---- */
 let apps = [], from = [], chosen = null, busy = false;       // from: what sources.js read, by address
 const note = s => { $('appnote').textContent = s; $('appnote').hidden = !s; };
+const plain = s => s.replace(/\[([^\]]+)\]\([^)]*\)/g, '$1');      // [a link](its address): only its words
 const why = e => (t(e.message) || e.message) + (e.detail ? ` (${e.detail})` : '');
 
 // The newest of each name: those from an address first, then the page's own
@@ -143,7 +145,7 @@ function showApps() {
     b.append(a.title, s);
     if (stale(a, here.get(a.name))) { s.textContent = t('hasnew'); s.className = 'new'; } else if (here.has(a.name)) { s.textContent = t('installed'); s.className = 'in'; }
     b.setAttribute('aria-pressed', a.name === chosen?.name);
-    b.onclick = () => { chosen = a; note(''); showApps(); };
+    b.onclick = () => { chosen = a; note(''); showApps(); if (/PC6/.test(a.warn)) $('hw').open = true; };
     li.append(b);
     return li;
   }));
@@ -170,7 +172,7 @@ function showApps() {
   const old = here.get(chosen.name), fresh = stale(chosen, old);
   $('appupdate').hidden = !fresh;
   $('appver').textContent = [fresh ? `${old.ver} → ${chosen.ver}` : chosen.ver, chosen.author].filter(Boolean).join(', ');
-  $('apptext').textContent = chosen.text;
+  $('apptext').textContent = plain(chosen.text);
   $('appwarn').textContent = chosen.warn;
   $('appopen').textContent = t(here.has(chosen.name) ? 'open' : 'install');
   $('appremove').hidden = !here.has(chosen.name);
@@ -260,7 +262,7 @@ $('appopen').onclick = () => { const a = chosen; work('', async () => {
   });
 };
 $('appremove').onclick = () => { note(''); emu.change(x => shelf.remove(x, chosen.name)); start(); };
-$('appcaption').onclick = () => { $('title').value = chosen.title; $('text').value = chosen.text.slice(0, 240).replace(/([.!?]) [^.!?]*$/, '$1'); caption(); };
+$('appcaption').onclick = () => { $('title').value = chosen.title; $('text').value = plain(chosen.text).slice(0, 240).replace(/([.!?]) [^.!?]*$/, '$1'); caption(); };
 $('appfile').onclick = () => $('appfileinput').click();
 $('appfileinput').onchange = async () => {
   const f = $('appfileinput').files[0];
@@ -420,6 +422,8 @@ function words() {
   $('lang').options[0].textContent = `${t('auto')} (${T[best(navigator.languages || [navigator.language])].name})`;
   const version = emu ? `${t('firmware')} ${emu.pack.name} (${emu.pack.commit})` : '';
   $('version').textContent = version && version + '.';
+  $('sstvpic').setAttribute('aria-label', t('picture'));
+  $('sstvmode').setAttribute('aria-label', 'SSTV');
   $('url').placeholder = 'https://github.com/…';
   $('fw').textContent = version;
   if (emu) $('fw').href = `https://github.com/MegaTheLEGEND/Open-UV5R-Mini/commit/${emu.pack.commit}`;
@@ -449,6 +453,66 @@ function fromradio() { if (emu && emu.state === 'on') $('freq').value = (emu.sel
 $('fromradio').onclick = fromradio;
 $('signal').onchange = () => { if ($('signal').checked && !$('freq').value) fromradio(); else onair(); };
 $('freq').oninput = $('level').oninput = onair;
+/* ---- the audio wire, and SSTV pictures for it ---- */
+const card = $('card').getContext('2d', { willReadFrequently: true });
+let own = null;                                 // the picture somebody chose, an ImageBitmap
+function drawCard(c, w, h) {                     // the test card or that one, filling w x h
+  c.fillStyle = '#000';
+  c.fillRect(0, 0, w, h);
+  if (own && $('sstvpic').value === 'file') {
+    const k = Math.max(w / own.width, h / own.height);
+    c.drawImage(own, (w - own.width * k) / 2, (h - own.height * k) / 2, own.width * k, own.height * k);
+    return;
+  }
+  const bars = ['#fff', '#ff0', '#0ff', '#0f0', '#f0f', '#f00', '#00f', '#000'], k = w / 320;
+  bars.forEach((b, n) => { c.fillStyle = b; c.fillRect(n * w / 8, 0, w / 8 + 1, h * 0.42); });
+  const grey = c.createLinearGradient(0, 0, w, 0);
+  grey.addColorStop(0, '#000');
+  grey.addColorStop(1, '#fff');
+  c.fillStyle = grey;
+  c.fillRect(0, h * 0.42, w, h * 0.12);
+  c.fillStyle = '#12324a';
+  c.fillRect(0, h * 0.54, w, h);
+  c.textAlign = 'center';
+  c.textBaseline = 'middle';
+  c.fillStyle = '#ffc531';
+  c.font = `700 ${34 * k}px system-ui, sans-serif`;
+  c.fillText('OPEN UV-5R MINI', w / 2, h * 0.67);
+  c.fillStyle = '#fff';
+  c.font = `600 ${26 * k}px system-ui, sans-serif`;
+  c.fillText('SSTV TEST', w / 2, h * 0.84);
+}
+const preview = () => drawCard(card, 320, 240);
+$('wire').checked = prefs.get('wire') === 'on';
+$('wire').onchange = () => { prefs.set('wire', $('wire').checked ? 'on' : 'off'); if (emu) emu.wire = $('wire').checked; };
+$('sstvpic').onchange = () => { if ($('sstvpic').value === 'file') { $('sstvinput').click(); if (!own) $('sstvpic').value = 'card'; } preview(); };
+$('sstvinput').onchange = async () => {
+  const f = $('sstvinput').files[0];
+  $('sstvinput').value = '';
+  if (!f) return;
+  try { own = await createImageBitmap(f); $('sstvpic').value = 'file'; preview(); } catch { alert(t('badpicture')); }
+};
+let sending = '';
+$('sstv').onclick = () => {
+  if (!air) return;
+  if (air.show) { air.picture(null); return; }
+  if (!$('wire').checked) { $('wire').checked = true; $('wire').onchange(); }       // nothing would come of it without
+  const mode = $('sstvmode').value, { w, h } = MODES[mode], c = document.createElement('canvas'), x = c.getContext('2d');
+  c.width = w;
+  c.height = h;
+  drawCard(x, w, h);
+  const sound = encode(x.getImageData(0, 0, w, h).data, mode);
+  if (air.picture(sound, +$('level').value)) speaker.picture(sound);
+};
+function sstvLabel() {
+  const s = air?.show, clock = ms => `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, '0')}`;
+  const now = s ? `${t('sstvstop')} ${clock(emu.ms - s.from)} / ${clock(s.ms)}` : t('sstv');
+  if (sending && !s) speaker.picture(null);
+  sending = s ? 'on' : '';
+  if ($('sstv').textContent !== now) $('sstv').textContent = now;
+}
+preview();
+
 $('busy').onchange = () => { if (air) air.busy = $('busy').checked; };
 $('packet').onclick = () => {
   if (!air) return;
@@ -487,6 +551,7 @@ function frame(now) {
   const s = error ? t('failed') + error : !emu ? t('loading') : emu.state === 'off' ? t('isoff') : emu.state === 'stopped' ? t('stopped') + emu.message
     : emu.transmits ? t('tx') : t('running');
   if ($('status').textContent !== s) $('status').textContent = s;
+  sstvLabel();
   // the firmware puts its light out after a while, which looks like a radio that is off
   const dark = !error && emu && emu.state === 'on' && !emu.lights.back, dim = $('dim');
   darkSince = dark ? darkSince || performance.now() : 0;
@@ -513,6 +578,7 @@ async function turnOn(speaks, flash) {
   power = null;
   air = new Air(emu);
   air.busy = $('busy').checked;
+  emu.wire = $('wire').checked;
   window.emulator = emu;                        // for the browser's console and tests/page_test.cjs
 }
 $('lcdlang').onchange = () => {
