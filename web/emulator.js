@@ -61,7 +61,7 @@ export class Emulator {
     this.kept = this.writes;
   }
 
-  get firmware() { return this.pack.commit + '-' + this.image.length; }
+  get firmware() { return this.pack.commit + '-' + this.image.length + (this.pack.lang ? '-' + this.pack.lang : ''); }
   get ext() { return this.bytes.subarray(this.x.emu_ext(), this.x.emu_ext() + EXT_LEN); }
   get nor() { return this.bytes.subarray(this.x.emu_nor(), this.x.emu_nor() + NOR_LEN); }
   get writes() { return this.x.emu_nor_writes() + this.x.emu_ext_writes(); }
@@ -154,7 +154,8 @@ export class Emulator {
     };
     if (!this.home()) return false;
     this.press(MENU);
-    const parts = rows().map(l => /^(?:APPS|BLUETOOTH) +(\d+)-(\d+)/.exec(l)).filter(Boolean);
+    // APPS and BLUETOOTH are the fourth and the fifth part, whatever they are called in the display's language
+    const parts = rows().map(l => / (\d+)-(\d+)$/.exec(l)).filter(Boolean).slice(3, 5);
     for (const [, from, to] of parts) {
       go(from);
       for (let n = +from; n <= +to; n += 6) {

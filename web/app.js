@@ -164,7 +164,7 @@ function showApps() {
   const n = updates().length;
   $('updateall').hidden = !n;
   $('updateall').textContent = `${t('update')} (${n})`;
-  for (const id of ['urladd', 'check', 'updateall', 'appopen', 'appupdate', 'appremove', 'appfile']) $(id).disabled = busy;
+  for (const id of ['urladd', 'check', 'updateall', 'appopen', 'appupdate', 'appremove', 'appfile', 'lcdlang']) $(id).disabled = busy;
   if (!chosen) return;
   $('appname').textContent = chosen.title;
   const old = here.get(chosen.name), fresh = stale(chosen, old);
@@ -458,6 +458,10 @@ $('packet').onclick = () => {
 $('dtmf').onclick = () => { if (!emu) return; if (!$('signal').checked) { $('signal').checked = true; $('signal').onchange(); } setTimeout(() => emu.dtmf('123'), 400); };
 for (const [id, { name }] of [['auto', { name: '' }], ...Object.entries(T)]) { const o = new Option(name, id); if (id !== 'auto') o.lang = id; $('lang').add(o); }
 $('lang').value = choice;
+// the languages of the radio's own display (tools/firmware.py); in the single file only the first is there
+const SPEAKS = { en: 'English', cs: 'Čeština', de: 'Deutsch', es: 'Español', fr: 'Français', it: 'Italiano', pl: 'Polski', ru: 'Русский' };
+$('lcdlang').append(...Object.entries(SPEAKS).map(([id, name]) => new Option(name, id)));
+$('lcdline').hidden = !!window.FILES;
 $('lang').onchange = () => { choice = $('lang').value; prefs.set('lang', choice); words(); };
 window.addEventListener('languagechange', words);
 $('knob').onclick = $('power').onclick = () => { if (emu) { if (emu.state === 'on') emu.powerOff(); else emu.powerOn(); } };
@@ -499,19 +503,38 @@ words();
 caption();
 requestAnimationFrame(frame);
 const load = async f => { if (window.FILES) return Uint8Array.from(atob(window.FILES[f]), c => c.charCodeAt(0)); const r = await fetch(f); if (!r.ok) throw new Error(`${f} (${r.status})`); return new Uint8Array(await r.arrayBuffer()); };
-try {
-  const [wasm, pack, bin] = await Promise.all(['emu.wasm', 'fw/firmware.json', 'fw/firmware.bin'].map(load));
-  const read = b => JSON.parse(new TextDecoder().decode(b));
-  let flash = null;
-  try { flash = await store.load(); } catch { stored = false; }
+const read = b => JSON.parse(new TextDecoder().decode(b));
+// The radio with the firmware whose display speaks that language ('en': the one in fw/ itself), and with these chips
+async function turnOn(speaks, flash) {
+  const at = speaks === 'en' ? 'fw/' : `fw/${speaks}/`;
+  const [wasm, pack, bin] = await Promise.all(['emu.wasm', at + 'firmware.json', at + 'firmware.bin'].map(load));
   emu = await Emulator.create(wasm, read(pack), bin, flash);
   seen = emu.writes;
+  power = null;
   air = new Air(emu);
+  air.busy = $('busy').checked;
+  window.emulator = emu;                        // for the browser's console and tests/page_test.cjs
+}
+$('lcdlang').onchange = () => {
+  const wanted = $('lcdlang').value;
+  $('lcdlang').blur();                          // the keyboard is the radio's again
+  work('loading', async () => {
+    try {
+      await turnOn(wanted, emu.flash());         // settings, channels and apps stay
+      prefs.set('lcdlang', wanted);
+      start();
+    } finally { $('lcdlang').value = emu.pack.lang || 'en'; words(); }
+  });
+};
+try {
+  let flash = null;
+  try { flash = await store.load(); } catch { stored = false; }
+  const speaks = !window.FILES && prefs.get('lcdlang') in SPEAKS ? prefs.get('lcdlang') : 'en';
+  try { await turnOn(speaks, flash); } catch (e) { if (speaks === 'en') throw e; await turnOn('en', flash); }
+  $('lcdlang').value = emu.pack.lang || 'en';
   apps = read(await load('apps/index.json'));
   from = await sources.load();
   if (prefs.get('guide') !== 'seen') guide.go(0);
-  window.emulator = emu;                        // for the browser's console and tests/page_test.cjs
-  air.busy = $('busy').checked;
   words();
   const add = new URLSearchParams(location.search).get('add');     // a link that fills in the box: ?add=someone/apps
   if (add) { $('url').value = add; $('apps').scrollIntoView(); }

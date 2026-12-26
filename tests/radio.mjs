@@ -21,8 +21,8 @@ export function png(rgba) {
   return Buffer.concat([Buffer.from('89504e470d0a1a0a', 'hex'), chunk('IHDR', Buffer.from([0, 0, 0, 128, 0, 0, 0, 128, 8, 2, 0, 0, 0])), chunk('IDAT', zlib.deflateSync(rows)), chunk('IEND', Buffer.alloc(0))]);
 }
 
-export async function radio(flash = null) {
-  const e = await Emulator.create(file('emu.wasm'), json('fw/firmware.json'), file('fw/firmware.bin'), flash);
+export async function radio(flash = null, from = 'fw/') {
+  const e = await Emulator.create(file('emu.wasm'), json(from + 'firmware.json'), file(from + 'firmware.bin'), flash);
   e.battery(8.1);
   e.tap = (k, held) => e.press(KEY[k], held);
   e.shot = name => {

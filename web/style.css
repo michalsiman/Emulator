@@ -69,6 +69,7 @@ summary { cursor: pointer; }
 details p { padding-top: 8px; }
 a { color: var(--accent); }
 .line { display: flex; align-items: center; gap: 10px; }
+.line[hidden] { display: none; }
 .line select { flex: 1; min-width: 0; margin: 0; }
 #panel .row { flex-wrap: wrap; }
 #panel label .row { flex-wrap: nowrap; }

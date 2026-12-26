@@ -32,7 +32,7 @@ def symbols(nm, elf):
     return {p[2]: int(p[0], 16) for p in map(str.split, out.splitlines()) if len(p) == 3}
 
 
-def pack(nm, build, name='', commit=''):
+def pack(nm, build, name='', commit='', lang=''):
     core, system = symbols(nm, os.path.join(build, 'core', 'core.elf')), symbols(nm, os.path.join(build, 'firmware.elf'))
     hooks = [[core[n], h, 0] for n, h in CORE.items() if n in core]
     hooks += [[core[n], n, 0] for n in FLASH if n in core] + [[system[n], n, 1] for n in FLASH if n in system]
@@ -42,7 +42,7 @@ def pack(nm, build, name='', commit=''):
     if missing:
         raise SystemExit('not in this build: ' + ', '.join(missing))
     extra = [[system[n], h, 1] for n, h in {**BT, **CALIB, **TIME, **SOUND}.items() if n in system]
-    return {'name': name, 'commit': commit, 'hooks': hooks, 'page': extra,
+    return {'name': name, 'commit': commit, **({'lang': lang} if lang else {}), 'hooks': hooks, 'page': extra,
             'ramfuncEnd': [core['__ramfunc_end'], system['__ramfunc_end']]}
 
 
@@ -52,10 +52,11 @@ def main():
     ap.add_argument('--nm', required=True)
     ap.add_argument('--name', default='', help='what git describe --tags says: the page shows v1.0.26-56-g66aade5 as v1.0.26+56')
     ap.add_argument('--commit', default='')
+    ap.add_argument('--lang', default='', help='the language of the display, when it is not English')
     ap.add_argument('-o', required=True)
     a = ap.parse_args()
     os.makedirs(a.o, exist_ok=True)
-    p = pack(a.nm, a.build, re.sub(r'-(\d+)-g[0-9a-f]+$', r'+\1', a.name), a.commit)
+    p = pack(a.nm, a.build, re.sub(r'-(\d+)-g[0-9a-f]+$', r'+\1', a.name), a.commit, a.lang)
     json.dump(p, open(os.path.join(a.o, 'firmware.json'), 'w'), indent=0)
     shutil.copy(os.path.join(a.build, 'firmware.bin'), os.path.join(a.o, 'firmware.bin'))
     print('%d functions replaced' % (len(p['hooks']) + len(p['page'])))

@@ -121,6 +121,15 @@ const check = (what, ok) => { console.log((ok ? 'ok    ' : 'FAIL  ') + what); ba
   await p.setInputFiles('#restoreinput', out + '/backup.bin.gz');
   await p.waitForFunction(() => document.querySelectorAll('#applist .in').length === 2);
   check('and back from the backup file', true);
+  await p.selectOption('#lcdlang', 'cs');
+  await p.waitForFunction(() => window.emulator.pack.lang === 'cs' && !document.getElementById('lcdlang').disabled, null, { timeout: 20000 });
+  await p.click('#keys button:text-is("MENU")', { delay: 80 });
+  await p.waitForTimeout(400);
+  check('the display in Czech', /APLIKACE/.test(await p.evaluate(() => window.emulator.ask('!screen').join())) && await p.locator('#applist .in').count() === 2);
+  await p.screenshot({ path: out + '/display.png' });
+  await p.reload();
+  await p.waitForFunction(() => window.emulator && window.emulator.ms > 3500, null, { timeout: 20000 });
+  check('and still after a reload', await p.evaluate(() => window.emulator.pack.lang) === 'cs' && await p.inputValue('#lcdlang') === 'cs');
   const goDark = page => page.evaluate(() => { const e = window.emulator, from = e.ms; while (e.lights.back && e.ms - from < 300000) e.pass(500); return e.ms - from; });
   check('no word on the display while it is lit', !(await p.isVisible('#dim')));
   const took = await goDark(p);
