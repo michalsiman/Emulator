@@ -2,10 +2,12 @@
 # make firmware    Open UV-5R Mini built in each language of its display and packed into web/fw (needs OPEN and TOOLCHAIN)
 #                  and what the page builds apps from source with into web/make
 # make apps        the mini apps built into web/apps (needs APPS, one folder or several with commas, OPEN and TOOLCHAIN)
+# make sq3a        the other firmware, SQ3A Edition, with its apps into web/sq3a (needs FORK, APPS, OPEN and TOOLCHAIN)
 # make check       the tests that need no radio firmware; make check-boot: the one that does
 # make serve       the page on http://localhost:8080
 ISA       ?= ../pi32v2-isa
 APPS      ?= ../UV-5R-Mini-Apps
+FORK      ?= ../sq3a
 OPEN      ?= ../Open-UV5R-Mini
 TOOLCHAIN ?= ../pi32v2-llvm/bin
 CLANG     ?= clang
@@ -25,6 +27,9 @@ firmware:
 apps:
 	node tools/apps.mjs --apps $(APPS) --open $(OPEN) --llvm $(TOOLCHAIN)/..
 
+sq3a:
+	python3 tools/sq3a.py --fork $(FORK) --open $(OPEN) --apps $(APPS) --llvm $(TOOLCHAIN)/..
+
 check:
 	python3 tools/gen_isa.py --isa $(ISA) --check
 	python3 tests/insn_test.py --isa $(ISA) --n 12
@@ -35,4 +40,4 @@ check-boot:
 serve: web/emu.wasm
 	python3 -m http.server -d web 8080
 
-.PHONY: all firmware apps check check-boot serve
+.PHONY: all firmware apps sq3a check check-boot serve

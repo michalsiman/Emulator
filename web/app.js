@@ -20,6 +20,14 @@ let choice = prefs.get('lang') in T ? prefs.get('lang') : 'auto', lang;      // 
 let emu = null, air = null, power = null, error = '';
 const t = k => T[lang][k] ?? T.en[k];
 
+// The firmwares: where each one is, and where its two chips are kept. SQ3A Edition is a fork with settings, menus and
+// functions for apps of its own, so it is like a second radio: nothing of the one gets into the other.
+const FIRMWARES = {
+  open: { name: 'Open UV-5R Mini', at: 'fw/', apps: 'apps/', headers: 'make/src.json', chips: 'flash', source: 'https://github.com/MegaTheLEGEND/Open-UV5R-Mini' },
+  sq3a: { name: 'SQ3A Edition', at: 'sq3a/', apps: 'sq3a/apps/', headers: 'sq3a/src.json', chips: 'flash-sq3a', source: 'https://github.com/kosonowski/Open-UV5R-Mini-SQ3A' },
+};
+let which = 'open';                             // the one that runs
+
 /* ---- keys: one at a time, as the radio's keypad ---- */
 const buttons = new Map(), byKey = new Map();
 let held = null;
@@ -167,7 +175,7 @@ function showApps() {
   const n = updates().length;
   $('updateall').hidden = !n;
   $('updateall').textContent = `${t('update')} (${n})`;
-  for (const id of ['urladd', 'check', 'updateall', 'appopen', 'appupdate', 'appremove', 'appfile', 'lcdlang']) $(id).disabled = busy;
+  for (const id of ['urladd', 'check', 'updateall', 'appopen', 'appupdate', 'appremove', 'appfile', 'lcdlang', 'which']) $(id).disabled = busy;
   if (!chosen) return;
   $('appname').textContent = chosen.title;
   const old = here.get(chosen.name), fresh = stale(chosen, old);
@@ -211,7 +219,7 @@ async function work(word, f) {
   note(end);
   showApps();
 }
-const firmware = async () => JSON.parse(new TextDecoder().decode(await load('make/src.json')));
+const firmware = async () => JSON.parse(new TextDecoder().decode(await load(FIRMWARES[which].headers)));
 async function install(...list) {               // all of them are there before the radio is touched
   const bins = [];
   for (const a of list) bins.push(await binOf(a));
@@ -222,9 +230,14 @@ async function install(...list) {               // all of them are there before 
   return names[0];
 }
 async function binOf(a) {
-  const bin = a.file ? await load('apps/' + a.file) : await sources.image(a, firmware, (word, part) => doing(word === 'building' ? `${a.title}: ${t(word)}` : t(word), part));
-  shelf.look(bin);
+  const bin = a.file ? await load(FIRMWARES[which].apps + a.file) : await sources.image(a, firmware, (word, part) => doing(word === 'building' ? `${a.title}: ${t(word)}` : t(word), part));
+  fits(bin);
   return bin;
+}
+// A built app is for this firmware: a fork (tools/sq3a.py) shares only its first functions for apps with the original
+function fits(bin) {
+  const { count } = shelf.look(bin), { common, functions } = emu.pack;
+  if (common && count > common && count !== functions) throw new Error('otherfirmware');
 }
 $('updateall').onclick = () => work('', async () => { const all = updates(); await install(...all); return all.map(a => `${a.title} ${a.ver}`).join('\n'); });
 $('appupdate').onclick = () => { const a = chosen; work('', async () => { await install(a); return `${a.title} ${a.ver}`; }); };
@@ -271,7 +284,7 @@ $('appfileinput').onchange = async () => {
   if (!f || !emu) return;
   try {
     const bin = new Uint8Array(await f.arrayBuffer());
-    shelf.look(bin);                            // before anything is changed
+    fits(bin);                                  // before anything is changed
     const name = emu.change(x => shelf.put(x, bin));
     chosen = { name };
     start();
@@ -286,7 +299,7 @@ function keep(now) {
   if (w !== seen) { seen = w; changedAt = time; }
   if (!now && (!changedAt || time - changedAt < 800)) return;
   changedAt = 0;
-  store.save(emu.flash()).then(() => { if (!stored) { stored = true; words(); } }, () => { if (stored) { stored = false; words(); } });
+  store.keep(FIRMWARES[which].chips, emu.flash()).then(() => { if (!stored) { stored = true; words(); } }, () => { if (stored) { stored = false; words(); } });
 }
 $('backup').onclick = async () => {
   const a = document.createElement('a');
@@ -421,14 +434,14 @@ function words() {
   for (const id of ['color', 'size', 'ground']) $(id).setAttribute('aria-label', t(id));
   $('clean').textContent = t('clean');
   $('lang').options[0].textContent = `${t('auto')} (${T[best(navigator.languages || [navigator.language])].name})`;
-  const version = emu ? `${t('firmware')} ${emu.pack.name} (${emu.pack.commit})` : '';
+  const version = emu ? `${which === 'open' ? t('firmware') : FIRMWARES[which].name} ${emu.pack.name} (${emu.pack.commit})` : '';
   $('version').textContent = version && version + '.';
   $('sstvpic').setAttribute('aria-label', t('picture'));
   $('sstvmode').setAttribute('aria-label', 'SSTV');
   $('digitalkind').setAttribute('aria-label', t('digitalkind'));
   $('url').placeholder = 'https://github.com/…';
   $('fw').textContent = version;
-  if (emu) $('fw').href = `https://github.com/MegaTheLEGEND/Open-UV5R-Mini/commit/${emu.pack.commit}`;
+  if (emu) $('fw').href = `${FIRMWARES[which].source}/commit/${emu.pack.commit}`;
   $('sound').textContent = t(speaker.on ? 'soundon' : 'soundoff');
   $('sound').setAttribute('aria-pressed', speaker.on);
   $('save').textContent = t('saveas');
@@ -539,7 +552,8 @@ $('lang').value = choice;
 // the languages of the radio's own display (tools/firmware.py); in the single file only the first is there
 const SPEAKS = { en: 'English', cs: 'Čeština', de: 'Deutsch', es: 'Español', fr: 'Français', it: 'Italiano', pl: 'Polski', ru: 'Русский' };
 $('lcdlang').append(...Object.entries(SPEAKS).map(([id, name]) => new Option(name, id)));
-$('lcdline').hidden = !!window.FILES;
+$('which').append(...Object.entries(FIRMWARES).map(([id, f]) => new Option(f.name, id)));
+$('whichline').hidden = !!window.FILES;
 $('lang').onchange = () => { choice = $('lang').value; prefs.set('lang', choice); words(); };
 window.addEventListener('languagechange', words);
 $('knob').onclick = $('power').onclick = () => { if (emu) { if (emu.state === 'on') emu.powerOff(); else emu.powerOn(); } };
@@ -585,11 +599,19 @@ caption();
 requestAnimationFrame(frame);
 const load = async f => { if (window.FILES) return Uint8Array.from(atob(window.FILES[f]), c => c.charCodeAt(0)); const r = await fetch(f); if (!r.ok) throw new Error(`${f} (${r.status})`); return new Uint8Array(await r.arrayBuffer()); };
 const read = b => JSON.parse(new TextDecoder().decode(b));
-// The radio with the firmware whose display speaks that language ('en': the one in fw/ itself), and with these chips
-async function turnOn(speaks, flash) {
-  const at = speaks === 'en' ? 'fw/' : `fw/${speaks}/`;
+// The radio with that firmware, and with these chips. speaks: the language of the display of Open UV-5R Mini ('en': the one in
+// fw/ itself); SQ3A Edition has its languages in the radio's own menu
+async function turnOn(kind, speaks, flash) {
+  const f = FIRMWARES[kind], at = kind !== 'open' || speaks === 'en' ? f.at : `${f.at}${speaks}/`;
   const [wasm, pack, bin] = await Promise.all(['emu.wasm', at + 'firmware.json', at + 'firmware.bin'].map(load));
+  const list = read(await load(f.apps + 'index.json'));
   emu = await Emulator.create(wasm, read(pack), bin, flash);
+  if (which !== kind) chosen = null;
+  which = kind;
+  apps = list;
+  $('which').value = kind;
+  $('lcdlang').value = emu.pack.lang || 'en';
+  $('lcdline').hidden = !!window.FILES || kind !== 'open';
   seen = emu.writes;
   power = null;
   air = new Air(emu);
@@ -602,19 +624,29 @@ $('lcdlang').onchange = () => {
   $('lcdlang').blur();                          // the keyboard is the radio's again
   work('loading', async () => {
     try {
-      await turnOn(wanted, emu.flash());         // settings, channels and apps stay
+      await turnOn('open', wanted, emu.flash());     // settings, channels and apps stay
       prefs.set('lcdlang', wanted);
       start();
     } finally { $('lcdlang').value = emu.pack.lang || 'en'; words(); }
   });
 };
+const chips = async kind => { try { return await store.kept(FIRMWARES[kind].chips) || null; } catch { stored = false; return null; } };
+const speaks = () => !window.FILES && prefs.get('lcdlang') in SPEAKS ? prefs.get('lcdlang') : 'en';
+$('which').onchange = () => {
+  const wanted = $('which').value;
+  $('which').blur();
+  work('loading', async () => {
+    try {
+      if (stored) await store.keep(FIRMWARES[which].chips, emu.flash());      // what this one has, before the other comes
+      await turnOn(wanted, speaks(), await chips(wanted));
+      prefs.set('firmware', wanted);
+      start();
+    } finally { $('which').value = which; words(); }
+  });
+};
 try {
-  let flash = null;
-  try { flash = await store.load(); } catch { stored = false; }
-  const speaks = !window.FILES && prefs.get('lcdlang') in SPEAKS ? prefs.get('lcdlang') : 'en';
-  try { await turnOn(speaks, flash); } catch (e) { if (speaks === 'en') throw e; await turnOn('en', flash); }
-  $('lcdlang').value = emu.pack.lang || 'en';
-  apps = read(await load('apps/index.json'));
+  const kind = !window.FILES && prefs.get('firmware') in FIRMWARES ? prefs.get('firmware') : 'open', flash = await chips(kind);
+  try { await turnOn(kind, speaks(), flash); } catch (e) { if (kind === 'open' && speaks() === 'en') throw e; await turnOn('open', 'en', await chips('open')); }
   from = await sources.load();
   if (prefs.get('guide') !== 'seen') guide.go(0);
   words();

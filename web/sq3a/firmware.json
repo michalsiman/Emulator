@@ -1,0 +1,339 @@
+{
+"name": "v2.1.5",
+"commit": "b8dbaa0",
+"hooks": [
+[
+31469150,
+"delay",
+0
+],
+[
+31469054,
+"delay",
+0
+],
+[
+31468918,
+"core:EXTFLASH_Read",
+0
+],
+[
+31464024,
+"core:UPDATE_Mode",
+0
+],
+[
+33559224,
+"FLASH_Read",
+0
+],
+[
+33559330,
+"FLASH_Erase4K",
+0
+],
+[
+33559562,
+"FLASH_Program",
+0
+],
+[
+33559554,
+"FLASH_Read",
+1
+],
+[
+33559660,
+"FLASH_Erase4K",
+1
+],
+[
+33559812,
+"FLASH_Program",
+1
+],
+[
+33559994,
+"FLASH_DropCache",
+1
+],
+[
+31507806,
+"SYSTEM_DelayMs",
+1
+],
+[
+31507572,
+"SYSTEM_DelayUs",
+1
+],
+[
+31507590,
+"SYSTEM_Ms",
+1
+],
+[
+31507878,
+"SYSTEM_WaitUntil",
+1
+],
+[
+31514064,
+"EXTFLASH_Init",
+1
+],
+[
+31514086,
+"EXTFLASH_ReadId",
+1
+],
+[
+31514264,
+"EXTFLASH_Read",
+1
+],
+[
+31514332,
+"EXTFLASH_Erase4K",
+1
+],
+[
+31514770,
+"EXTFLASH_Program",
+1
+],
+[
+31514744,
+"EXTFLASH_ReadStatus",
+1
+],
+[
+31506976,
+"UART_Receive",
+1
+],
+[
+31506568,
+"UART_Send",
+1
+],
+[
+31506462,
+"UART_SendStart",
+1
+],
+[
+31507096,
+"UART_PauseRx",
+1
+],
+[
+31512578,
+"KEYBOARD_Poll",
+1
+],
+[
+31680048,
+"BT_LeAdvStart",
+1
+],
+[
+31680178,
+"BT_LeAdvStop",
+1
+],
+[
+31508162,
+"BK4819_ReadRegister",
+1
+],
+[
+31508370,
+"BK4819_WriteRegister",
+1
+],
+[
+31482868,
+"_start",
+1
+],
+[
+31661744,
+"delay",
+1
+]
+],
+"page": [
+[
+31678472,
+"bt init",
+1
+],
+[
+31678592,
+"bt raw",
+1
+],
+[
+31680222,
+"bt is on",
+1
+],
+[
+31679840,
+"return 1",
+1
+],
+[
+31679896,
+"return 0",
+1
+],
+[
+31679940,
+"return 0",
+1
+],
+[
+31673396,
+"return 0",
+1
+],
+[
+31499334,
+"return 1",
+1
+],
+[
+31499344,
+"pa bias",
+1
+],
+[
+31499764,
+"pa gain",
+1
+],
+[
+31499532,
+"calib byte",
+1
+],
+[
+31507742,
+"raw clock",
+1
+],
+[
+31545338,
+"FMRX_Beep",
+1
+],
+[
+31545612,
+"FMRX_BeepCancel",
+1
+],
+[
+31513476,
+"WIRE_Start",
+1
+],
+[
+31513692,
+"WIRE_Stop",
+1
+],
+[
+31513726,
+"WIRE_On",
+1
+],
+[
+31513742,
+"WIRE_Count",
+1
+],
+[
+31513752,
+"WIRE_Filled",
+1
+],
+[
+31545638,
+"FMRX_PcmStart",
+1
+],
+[
+31545730,
+"FMRX_PcmPut",
+1
+],
+[
+31545804,
+"FMRX_PcmQueued",
+1
+],
+[
+31545818,
+"FMRX_PcmStop",
+1
+]
+],
+"ramfuncEnd": [
+33559944,
+33564796
+],
+"common": 212,
+"functions": 221,
+"names": {
+"AES TEXT": "TEKST AES",
+"ANTENNA": "ANTENA",
+"AUDIO LINK": "ODS.UCH BT",
+"BATTERY": "BATERIA",
+"BLE SCAN": "SKANER BLE",
+"BLE SPAM": "TEST BLE",
+"BREAKOUT": "CEGIE.KI",
+"BT BEACON": "BEACON BT",
+"BT CPS": "CPS PRZEZ BT",
+"BT INFO": "DANE BLUETOOTH",
+"BT SERIAL": "TERMINAL BT",
+"CALC": "KALKULATOR",
+"CHANNELS": "KANA.Y",
+"CW BEACON": "RADIOLATARNIA",
+"DODGE": "UNIKI",
+"DROP FOUR": "4 W RZ.DZIE",
+"ENH SPECTRUM": "WIDMO PLUS",
+"FIND HUB": "LOKALIZATOR",
+"FLASHMAP": "MAPA FLASH",
+"FM RADIO": "RADIO FM",
+"FREQ COPY": "KOPIA CZ.ST.",
+"FREQ LIST": "LISTA CZ.ST.",
+"GLASS": "PRZEGL.D PASMA",
+"HAM REF": ".CI.GA RADIOWA",
+"HEARD": "ODEBRANE",
+"LEVEL": "POZIOM SYGNA.U",
+"MARINE": "KANA.Y MORSKIE",
+"METRONOME": "METRONOM",
+"MINES": "SAPER",
+"RADIO ID": "ID RADIA",
+"REFLEX": "REFLEKS",
+"REPEATERS": "PRZEMIENNIKI",
+"SAT": "SATELITY FM",
+"SEA BATTLE": "STATKI",
+"SIGNAL METER": "MIERNIK S",
+"SKINS": "SK.RKI SQ3A",
+"SNAKE": "W..",
+"SPECTRUM": "WIDMO",
+"SUB-GHZ": "ODBI.R SUB-GHZ",
+"SYSTEM INFO": "DANE SYSTEMU",
+"TASK MANAGER": "MENED.ER ZADA.",
+"TEXT": "WIADOMO.CI",
+"THEME": "MOTYW",
+"TIMER": "MINUTNIK",
+"TONECALL": "TON WYWO.ANIA",
+"WATERFALL": "WODOSPAD",
+"WEATHER": "POGODA",
+"ZONES": "STREFY"
+}
+}

@@ -1,0 +1,90 @@
+// The other firmware, SQ3A Edition: chosen on the page, with its own memory and apps; its Polish menu; an app built from
+// source for it; an app built for Open UV-5R Mini is not taken; both survive a reload. Pictures go into build/.
+//   node tests/fork_test.cjs      (needs Playwright; the compiler from build/compiler/ if it is there, else from the network)
+const { chromium } = require('playwright');
+const http = require('http'), fs = require('fs'), path = require('path');
+
+const root = path.join(__dirname, '..', 'web'), out = path.join(__dirname, '..', 'build');
+const TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.wasm': 'application/wasm', '.json': 'application/json', '.svg': 'image/svg+xml' };
+const server = http.createServer((q, r) => {
+  const f = path.join(root, path.normalize(q.url === '/' ? '/index.html' : q.url));
+  if (!f.startsWith(root) || !fs.existsSync(f)) { r.writeHead(404); r.end(); return; }
+  r.writeHead(200, { 'Content-Type': TYPE[path.extname(f)] || 'application/octet-stream' });
+  r.end(fs.readFileSync(f));
+});
+let bad = 0;
+const check = (what, ok) => { console.log((ok ? 'ok    ' : 'FAIL  ') + what); bad += !ok; };
+const cors = { 'access-control-allow-origin': '*' };
+const code = `#include "app/userapp.h"
+#include "ui/lang.h"
+#define APP_VERSION "1.0"
+static void enter(void) { }
+static void leave(void) { }
+static AppsResult_t key(KEY_Code_t k) { return k == KEY_ACT_EXIT ? APPS_EXIT : APPS_STAY; }
+static AppsResult_t tick(bool full) { if (full) { Clear("FORK TEST", ""); Print(5, UI_AppName("SNAKE"), COLOR_TEXT); } return APPS_STAY; }
+USER_APP("FORK TEST", enter, key, tick, leave, "TEST");
+`;
+
+(async () => {
+  fs.mkdirSync(out, { recursive: true });
+  await new Promise(r => server.listen(0, '127.0.0.1', r));
+  const browser = await chromium.launch(), context = await browser.newContext({ viewport: { width: 1500, height: 950 }, locale: 'cs-CZ' }), errors = [];
+  await context.addInitScript(() => localStorage.setItem('emulator.guide', 'seen'));
+  await context.route('https://apps.example/**', r => {
+    const n = path.basename(new URL(r.request().url()).pathname);
+    return r.fulfill({ headers: cors, contentType: n.endsWith('.c') ? 'text/plain' : 'application/octet-stream', body: n.endsWith('.c') ? code : fs.readFileSync(path.join(root, 'apps', n)) });
+  });
+  await context.route('https://megathelegend.github.io/**/toolchain/*', r => {
+    const f = path.join(out, 'compiler', path.basename(r.request().url()));
+    return fs.existsSync(f) ? r.fulfill({ headers: cors, contentType: 'application/octet-stream', body: fs.readFileSync(f) }) : r.continue();
+  });
+  const p = await context.newPage();
+  p.on('pageerror', e => errors.push(e.message));
+  const started = () => p.waitForFunction(() => window.emulator && window.emulator.ms > 3500 && !document.getElementById('which').disabled, null, { timeout: 30000 });
+  const screen = () => p.evaluate(() => (window.emulator.ask('!screen') || []).join('\n'));
+  const to = async kind => { await p.selectOption('#which', kind); await p.waitForFunction(k => !!window.emulator.pack.common === (k === 'sq3a') && !document.getElementById('which').disabled, kind, { timeout: 30000 }); };
+  const type = s => p.evaluate(s => { for (const c of s) window.emulator.press([16, 9, 10, 11, 13, 14, 15, 17, 18, 19][+c]); window.emulator.pass(1500); }, s);
+  const add = async address => {
+    await p.fill('#url', address);
+    await p.click('#urladd');
+    await p.waitForFunction(() => !document.getElementById('urladd').disabled && !document.getElementById('appnote').hidden, null, { timeout: 90000 });
+    return p.textContent('#appnote');
+  };
+  await p.goto(`http://127.0.0.1:${server.address().port}/`);
+  await started();
+  await type('145650');
+  await to('sq3a');
+  check('SQ3A Edition runs: ' + await p.textContent('#fw'), /^SQ3A Edition v2\./.test(await p.textContent('#fw')) && /kosonowski\/Open-UV5R-Mini-SQ3A\/commit/.test(await p.getAttribute('#fw', 'href')));
+  check('its language is in its own menu', !(await p.isVisible('#lcdline')));
+  check('it does not have what the other one was set to', !/1 4 5 \. 6 5/.test(await screen()) && await p.locator('#applist .in').count() === 0);
+  await type('145350');
+  await p.fill('#find', 'snake');
+  await p.click('#applist button');
+  await p.click('#appopen');
+  await p.waitForFunction(() => /app SNAKE/.test((window.emulator.ask('!state') || []).join()), null, { timeout: 20000 });
+  check('one of its apps opens', true);
+  await p.fill('#find', '');
+  await p.screenshot({ path: out + '/fork.png' });
+  const said = await add('https://apps.example/calc.bin');
+  check('an app built for the other firmware is not taken: ' + said, /jiný firmware/.test(said));
+  const built = await add('https://apps.example/fork.c');
+  check('an app from source is built for this one, with a function only it has: ' + built, /FORK TEST/.test(built) && /SNAKE/.test(await screen()));
+  // MENU, 9 SYSTEM, 18 LANGUAGE, the other one, MENU
+  await p.evaluate(() => { const e = window.emulator, k = c => e.press(c); e.home(); k(5); k(19); e.pass(1500); k(9); k(18); e.pass(1500); k(5); k(7); k(5); e.pass(800); e.home(); k(5); e.pass(500); });
+  const menu = await screen();
+  await p.waitForTimeout(200);
+  await p.screenshot({ path: out + '/fork-polish.png' });
+  check('its menu in Polish', /APLIKACJE/.test(menu));
+  check('an app is found by its Polish name', await p.evaluate(() => window.emulator.openApp('SNAKE') && /app SNAKE/.test(window.emulator.ask('!state').join())));
+  await p.evaluate(() => { window.emulator.home(); });
+  await p.waitForTimeout(1200);
+  await p.reload();
+  await started();
+  check('after a reload it is there again, as it was', await p.inputValue('#which') === 'sq3a' && /1 4 5 \. 3 5/.test(await screen()) && await p.locator('#applist .in').count() >= 1);
+  await to('open');
+  check('back in Open UV-5R Mini: ' + await p.textContent('#fw'), /1 4 5 \. 6 5/.test(await screen()) && await p.locator('#applist .in').count() === 0 && await p.isVisible('#lcdline'));
+  check('no errors in the page' + (errors.length ? ': ' + errors.join('; ') : ''), !errors.length);
+  await browser.close();
+  server.close();
+  process.exit(bad ? 1 : 0);
+})();

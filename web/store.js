@@ -18,10 +18,7 @@ async function run(mode, f) {
   } finally { db.close(); }
 }
 
-export const load = async () => await run('readonly', s => s.get('flash')) || null;
-export const save = flash => run('readwrite', s => s.put(flash, 'flash'));
-
-// anything else of the page's own, by a name
+// the chips ('flash', 'flash-sq3a': each firmware has its own) and anything else of the page's own, by a name
 export const kept = name => run('readonly', s => s.get(name));
 export const keep = (name, x) => run('readwrite', s => s.put(x, name));
 

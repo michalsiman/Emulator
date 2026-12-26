@@ -163,6 +163,7 @@ export class Emulator {
     this.press(MENU);
     // APPS and BLUETOOTH are the fourth and the fifth part, whatever they are called in the display's language
     const parts = rows().map(l => / (\d+)-(\d+)$/.exec(l)).filter(Boolean).slice(3, 5);
+    if (!parts.length) return this.openIn(name, rows, digit);
     for (const [, from, to] of parts) {
       go(from);
       for (let n = +from; n <= +to; n += 6) {
@@ -173,6 +174,32 @@ export class Emulator {
           return true;
         }
         for (let k = 0; k < 6; k++) this.press(DOWN);
+      }
+    }
+    this.home();
+    return false;
+  }
+
+  // The same in SQ3A Edition: APPS is part 1 of its menu and BLUETOOTH part 8, and in Polish the apps have names of its own
+  openIn(name, rows, digit) {
+    const as = new RegExp(`^(\\d+) (?:${[name, ...[this.pack.names?.[name]].filter(Boolean)].map(n => n.replace(/[^\w .]/g, '\\$&')).join('|')})$`);
+    for (const part of [1, 8]) {
+      if (!this.home()) return false;
+      for (const c of [5, digit[part]]) this.press(c);
+      this.pass(1500);
+      let head = '', at = -1;
+      for (let n = 0; n < 12; n++) {
+        const now = rows(), [, title, where] = /^(.*?)\s+(\d+)\/\d+$/.exec(now[0]) || [];
+        if (!title || (head && title !== head) || +where <= at) break;     // the next part, or from the start again
+        [head, at] = [title, +where];
+        const found = now.map(l => as.exec(l)).find(Boolean)?.[1];
+        if (found) {
+          for (const c of found) this.press(digit[+c]);
+          this.pass(1500);
+          this.press(5);
+          return true;
+        }
+        for (let k = 0; k < 6; k++) this.press(7);
       }
     }
     this.home();

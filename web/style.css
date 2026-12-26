@@ -175,6 +175,8 @@ body.clean.awake #back, #back:focus-visible { opacity: 1; }
   #air .row button { padding: 6px 4px; }
   #air { gap: 8px; }
   #more { gap: 6px; }
+  #whichline + #lcdline { margin-top: -5px; }
+  #look { padding: 6px 14px 8px; gap: 6px; }
   #applist { height: 146px; }
   #text { height: 58px; }                      /* room to spare: other systems have taller letters */
   #apps { gap: 8px; }

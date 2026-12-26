@@ -127,6 +127,7 @@ jobs:
           for k in 0 1 2 3; do node tests/apps_test.mjs --part $k/4 > build/apps-$k.txt 2>&1 & jobs="$jobs $!"; done
           bad=0; for j in $jobs; do wait $j || bad=1; done
           cat build/apps-?.txt
+          node tests/apps_test.mjs --fork || bad=1
           node tests/web_test.mjs || bad=1
           node tests/air_test.mjs || bad=1
           node tests/display_test.mjs || bad=1
@@ -138,7 +139,7 @@ jobs:
         working-directory: emulator
         run: |
           python3 tools/bundle.py
-          bad=0; for t in page look guide lang sources bundle video; do echo "== $t"; node tests/${t}_test.cjs || bad=1; done
+          bad=0; for t in page look guide lang sources fork bundle video; do echo "== $t"; node tests/${t}_test.cjs || bad=1; done
           exit $bad
 
       - uses: actions/upload-artifact@v4

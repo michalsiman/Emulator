@@ -24,6 +24,25 @@ without a server (tested by `node tests/bundle_test.cjs`).
 | space, held | PTT-A |
 | F | the clean shot: only the radio and the caption |
 
+## Two firmwares
+
+`Firmware` on the page switches between them:
+
+| Firmware | Version | Source |
+| --- | --- | --- |
+| Open UV-5R Mini | v1.0.27 | <https://github.com/MegaTheLEGEND/Open-UV5R-Mini> |
+| [SQ3A Edition](https://uv5r.sq3a.pl/), a fork by Artur SQ3A with Multiwatch and Polish menus | v2.1.5 | <https://github.com/kosonowski/Open-UV5R-Mini-SQ3A> |
+
+- Each has its own memory: settings, channels and apps of one do not show in the other.
+- SQ3A Edition has English and Polish. The language is in the radio's menu: SYSTEM, LANGUAGE.
+- v2.1.5 is the newest version with its source on GitHub. The author's page has newer ones.
+- The apps are built for each firmware apart, because the two give apps different functions from number 212 on. Two apps
+  that need Open UV-5R Mini v1.0.27, NIGHT VISION and SIMPLE HOME, are not offered in SQ3A Edition, and its app
+  REPEATERS is left out because its list is data of a third party.
+- In SQ3A Edition the display is switched off with its light, so a picture in the SSTV app loses its upper part when the
+  light goes out in the middle of it. DTMF is decoded only after it is switched on in SYSTEM. Both are the firmware's doing.
+- The daily check for a new release looks only at Open UV-5R Mini.
+
 ## Stages
 
 | Stage | What | Status |
@@ -63,6 +82,7 @@ without a server (tested by `node tests/bundle_test.cjs`).
 | `.github/workflows/firmware.yml` | looks for a new firmware release once a day, builds and tests it, and proposes it as a pull request |
 | `web/sources.js` | apps from an address: a GitHub repository, a folder or file of one, a `.bin`, a page with links to them; and newer versions there |
 | `web/make/` | what an app's source is built with in the browser: the builder and the headers of Open UV-5R Mini, copied by `tools/builder.mjs`. The compiler (20 MB) is loaded from that project's page when it is first needed |
+| `web/sq3a/` | the other firmware, SQ3A Edition: its image, its mini apps and the headers to build more. `tools/sq3a.py` builds it all |
 | `web/fw/` | the firmware, English; in `web/fw/cs/` and so on with its display in another language. `tools/firmware.py` builds them all |
 | `web/guide.js` | the guide that opens on the first visit |
 | `web/icon.svg`, `icon.png`, `card.png` | the page's icon, and the picture for a link on Facebook and elsewhere. `node tools/pictures.cjs` makes the last two |
@@ -92,6 +112,8 @@ firmware, and `make apps` the mini apps: they need checkouts of Open UV-5R Mini 
 | `node tests/look_test.cjs` | the colours of the radio, half the size, the dark ground, the panel in one and two columns (needs Playwright) |
 | `node tests/guide_test.cjs` | the guide for a first visit, on a desk and a phone (needs Playwright) |
 | `node tests/sources_test.cjs` | apps from an address: built, updated, what can't be read (GitHub is played, the compiler is real; needs Playwright) |
+| `node tests/apps_test.mjs --fork` | every app of SQ3A Edition, opened and left |
+| `node tests/fork_test.cjs` | the switch to SQ3A Edition and back, its own memory, its Polish menu, an app built for it from source (needs Playwright) |
 | `node tests/lang_test.cjs` | the languages: complete, chosen by the browser, nothing wider than the panel (needs Playwright) |
 | `node tests/video_test.cjs` | recording in Chromium: the four formats, played back: picture and sound (needs Playwright) |
 | `node tests/page_test.cjs` | the page in Chromium (needs Playwright) |
