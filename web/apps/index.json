@@ -187,6 +187,17 @@
   "size": 1580
  },
  {
+  "file": "deck.bin",
+  "name": "DECK",
+  "title": "Deck",
+  "ver": "1.0",
+  "author": "",
+  "cat": "Tools",
+  "text": "Run the radio from a full screen page on your phone or computer: big frequency, live signal graph, tuning, squelch and your channels. The page cannot transmit.",
+  "warn": "",
+  "size": 1300
+ },
+ {
   "file": "dmr.bin",
   "name": "DMR",
   "title": "DMR (experimental)",
@@ -451,6 +462,17 @@
   "size": 13676
  },
  {
+  "file": "nightvision.bin",
+  "name": "NIGHT VISION",
+  "title": "Night vision",
+  "ver": "1.5",
+  "author": "",
+  "cat": "Tools",
+  "text": "Black background and crisp green text with the screen backlight at 100% when active and 15% in standby. Hold MENU for 5 seconds to toggle. Not optical night vision.",
+  "warn": "",
+  "size": 1216
+ },
+ {
   "file": "nxdn.bin",
   "name": "NXDN",
   "title": "NXDN",
@@ -460,6 +482,17 @@
   "text": "NXDN48 and NXDN96 from the receive-audio wire: finds control channels (scans the memory channels or sweeps 450-470 MHz), shows the site and its calls, follows each call to its traffic channel and plays the voice on the speaker, with who talks to which group on the screen. Encrypted calls stay silent. Receive only. Or set MODULATION to NXDN48 or NXDN96 and the main screen plays NXDN voice on its frequency.",
   "warn": "Hardware mod: it needs a wire from the receiver chip's audio output to the processor's pin 34 (see the wire's page in the firmware's docs, RX-WIRE.md). Not yet tried with the change on a radio.",
   "size": 40340
+ },
+ {
+  "file": "nzrptrs.bin",
+  "name": "NZ RPTRS",
+  "title": "NZ Repeaters",
+  "ver": "1.2",
+  "author": "",
+  "cat": "Tools",
+  "text": "New Zealand repeaters, Auckland first: UP/DOWN step through them and each step tunes the radio live, repeater shift and CTCSS tone set. EXIT leaves the radio on that repeater. Includes the National System, calling frequencies and ISS downlinks to listen to.",
+  "warn": "Tuning does not make transmitting legal. Amateur bands need a licence.",
+  "size": 1692
  },
  {
   "file": "okfreq.bin",
@@ -630,12 +663,12 @@
   "file": "sstv.bin",
   "name": "SSTV",
   "title": "SSTV",
-  "ver": "1.0",
+  "ver": "1.2",
   "author": "@ok1cdj",
   "cat": "Hardware mod",
   "text": "Receives SSTV pictures (Robot 36, PD120), as sent by the ISS, and shows them on the display. A [web page](https://uv5r-sstv.ok1cdj.com/) takes them over Bluetooth and keeps them. Keys: V/M ISS 437.550, ISS 145.800, VFO or typed frequency, UP/DOWN tune by 2.5 kHz for the Doppler shift, six digits a frequency in kHz.",
   "warn": "Hardware mod: it needs the receive-audio wire to PC6, soldered inside the radio (docs/RX-WIRE.md of the firmware); without it nothing is received. Beta. Tried on one radio with a signal from an IC-705, not yet on a pass of the ISS.",
-  "size": 14872
+  "size": 15952
  },
  {
   "file": "subghz.bin",
@@ -652,12 +685,12 @@
   "file": "text.bin",
   "name": "TEXT",
   "title": "Text messages",
-  "ver": "1.9",
+  "ver": "2.0",
   "author": "",
   "cat": "Digital",
-  "text": "Text messages to other radios with this app, to UV-5R Minis with jakegarrett13-afk's mod, or to a UV-K5 with the UV_K5_playground messenger. Not tried on a radio yet.",
+  "text": "Text messages to other radios with this app, to UV-5R Minis with jakegarrett13-afk's mod, or to a UV-K5 with the UV_K5_playground messenger. With MODULATION set to TEXT it receives while closed. 5RM messages tried between two NRFB radios; the UV-K5 messenger not yet.",
   "warn": "Experimental.",
-  "size": 7344
+  "size": 8052
  },
  {
   "file": "theme.bin",
@@ -713,6 +746,17 @@
   "text": "The band over time as colours, so you can see what was sent a moment ago. Put the marker on it and tune there.",
   "warn": "",
   "size": 1304
+ },
+ {
+  "file": "webdemo.bin",
+  "name": "WEB DEMO",
+  "title": "Web demo",
+  "ver": "1.0",
+  "author": "",
+  "cat": "Tools",
+  "text": "An example of an app with a web page of its own: send a line from the phone to the radio, and hear MENU from the radio. For app writers.",
+  "warn": "",
+  "size": 560
  },
  {
   "file": "zones.bin",

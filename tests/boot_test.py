@@ -22,6 +22,13 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
 import pack  # noqa: E402
 
+
+class Quiet(io.StringIO):
+    """What the other emulator prints, kept; it may set up its output as it does a console's."""
+    def reconfigure(self, **_):
+        pass
+
+
 M = 0xFFFFFFFF
 
 
@@ -111,7 +118,7 @@ def main():
                 lib.emu_key(keys[self.n], 60)
                 return 'KEY %d\n' % keys[self.n]
             return '\n'
-    out, sys.stdin, sys.stdout = sys.stdout, Lines(), io.StringIO()
+    out, sys.stdin, sys.stdout = sys.stdout, Lines(), Quiet()
     syms = pack.symbols
     boot_chain.symbols = lambda nm, elf: syms(a.nm, elf)
     sys.argv = ['boot_chain.py', '--isa', a.isa, '--dir', fw, '--serve', '--lcd']
