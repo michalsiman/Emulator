@@ -175,6 +175,7 @@ body.clean.awake #back, #back:focus-visible { opacity: 1; }
   #air .row button { padding: 6px 4px; }
   #air { gap: 8px; }
   #more { gap: 6px; }
+  #panel #github { font-size: 13px; letter-spacing: -.01em; }      /* one line */
   #whichline + #lcdline { margin-top: -6px; }
   #panel #whichline select, #panel #lcdline select { min-height: 32px; height: 32px; padding-block: 2px; }     /* 950 px high has to be enough, also with taller letters */
   #look { padding: 6px 14px 8px; gap: 6px; }
