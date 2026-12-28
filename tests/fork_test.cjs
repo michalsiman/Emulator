@@ -1,5 +1,5 @@
-// The other firmware, SQ3A Edition: chosen on the page, with its own memory and apps; its Polish menu; an app built from
-// source for it; an app built for Open UV-5R Mini is not taken; both survive a reload. Pictures go into build/.
+// The other firmwares. SQ3A Edition: chosen on the page, with its own memory and apps; its Polish menu; an app built from
+// source for it; an app built for Open UV-5R Mini is not taken; both survive a reload. Bandit: the same in short. Pictures go into build/.
 //   node tests/fork_test.cjs      (needs Playwright; the compiler from build/compiler/ if it is there, else from the network)
 const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path');
@@ -32,7 +32,7 @@ USER_APP("FORK TEST", enter, key, tick, leave, "TEST");
   await context.addInitScript(() => localStorage.setItem('emulator.guide', 'seen'));
   await context.route('https://apps.example/**', r => {
     const n = path.basename(new URL(r.request().url()).pathname);
-    return r.fulfill({ headers: cors, contentType: n.endsWith('.c') ? 'text/plain' : 'application/octet-stream', body: n.endsWith('.c') ? code : fs.readFileSync(path.join(root, 'apps', n)) });
+    return r.fulfill({ headers: cors, contentType: n.endsWith('.c') ? 'text/plain' : 'application/octet-stream', body: n === 'plain.c' ? code.replace('UI_AppName("SNAKE")', '"PLAIN"').replace('#include "ui/lang.h"\n', '') : n.endsWith('.c') ? code : fs.readFileSync(path.join(root, 'apps', n)) });
   });
   await context.route('https://megathelegend.github.io/**/toolchain/*', r => {
     const f = path.join(out, 'compiler', path.basename(r.request().url()));
@@ -42,7 +42,8 @@ USER_APP("FORK TEST", enter, key, tick, leave, "TEST");
   p.on('pageerror', e => errors.push(e.message));
   const started = () => p.waitForFunction(() => window.emulator && window.emulator.ms > 3500 && !document.getElementById('which').disabled, null, { timeout: 30000 });
   const screen = () => p.evaluate(() => (window.emulator.ask('!screen') || []).join('\n'));
-  const to = async kind => { await p.selectOption('#which', kind); await p.waitForFunction(k => !!window.emulator.pack.common === (k === 'sq3a') && !document.getElementById('which').disabled, kind, { timeout: 30000 }); };
+  const NAME = { open: /^Firmware v1/, sq3a: /^SQ3A Edition v2/, bandit: /^Bandit 1/ };
+  const to = async kind => { await p.selectOption('#which', kind); await p.waitForFunction(r => new RegExp(r).test(document.getElementById('fw').textContent) && !document.getElementById('which').disabled, NAME[kind].source, { timeout: 30000 }); };
   const type = s => p.evaluate(s => { for (const c of s) window.emulator.press([16, 9, 10, 11, 13, 14, 15, 17, 18, 19][+c]); window.emulator.pass(1500); }, s);
   const add = async address => {
     await p.fill('#url', address);
@@ -83,6 +84,24 @@ USER_APP("FORK TEST", enter, key, tick, leave, "TEST");
   check('after a reload it is there again, as it was', await p.inputValue('#which') === 'sq3a' && /1 4 5 \. 3 5/.test(await screen()) && await p.locator('#applist .in').count() >= 1);
   await to('open');
   check('back in Open UV-5R Mini: ' + await p.textContent('#fw'), /1 4 5 \. 6 5/.test(await screen()) && await p.locator('#applist .in').count() === 0 && await p.isVisible('#lcdline'));
+  await to('bandit');
+  check('Bandit runs, as new: ' + await p.textContent('#fw'), /145\.500/.test(await screen()) && /cvhviz\/Open-UV5R-Mini\/commit/.test(await p.getAttribute('#fw', 'href')) && !(await p.isVisible('#lcdline')));
+  await p.screenshot({ path: out + '/bandit.png' });
+  await p.fill('#find', 'snake');
+  await p.click('#applist button');
+  await p.click('#appopen');
+  await p.waitForFunction(() => /app SNAKE/.test((window.emulator.ask('!state') || []).join()), null, { timeout: 20000 });
+  check('one of its apps opens', true);
+  const other = await add('https://apps.example/calc.bin'), again = await add('https://apps.example/plain.c');
+  check('an app from source is built for it, one for another firmware is not taken', /jiný firmware/.test(other) && /FORK TEST/.test(again) && /PLAIN/.test(await screen()));
+  await p.evaluate(() => { window.emulator.home(); });
+  await type('146550');
+  await p.waitForTimeout(1200);
+  await p.reload();
+  await started();
+  check('after a reload it is as it was', await p.inputValue('#which') === 'bandit' && /146\.550/.test(await screen()));
+  await to('sq3a');
+  check('and SQ3A Edition still has its own', /1 4 5 \. 3 5/.test(await screen()));
   check('no errors in the page' + (errors.length ? ': ' + errors.join('; ') : ''), !errors.length);
   await browser.close();
   server.close();

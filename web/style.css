@@ -175,12 +175,12 @@ body.clean.awake #back, #back:focus-visible { opacity: 1; }
   #air .row button { padding: 6px 4px; }
   #air { gap: 8px; }
   #more { gap: 6px; }
-  #panel #github { font-size: 13px; letter-spacing: -.01em; }      /* one line */
+  #panel #github { font-size: 13px; letter-spacing: -.01em; }
   #whichline + #lcdline { margin-top: -6px; }
   #panel #whichline select, #panel #lcdline select { min-height: 32px; height: 32px; padding-block: 2px; }     /* 950 px high has to be enough, also with taller letters */
   #look { padding: 6px 14px 8px; gap: 6px; }
   #applist { height: 146px; }
-  #text { height: 58px; }                      /* room to spare: other systems have taller letters */
+  #text { height: 52px; }                      /* room to spare: other systems have taller letters */
   #apps { gap: 8px; }
   #buttons { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   #panel header { grid-column: 1 / -1; flex-direction: row; align-items: center; }

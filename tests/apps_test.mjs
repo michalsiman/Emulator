@@ -1,7 +1,7 @@
 // Every app of web/apps/ in the emulator: put on the outside flash, opened from the radio's menu, a few keys, left with
 // EXIT. An app that stops the emulator, or that does not open, fails. Pictures go into build/apps/.
-//   node tests/apps_test.mjs [--fork] [--part 0/4] [name ...]
-// --fork: those of web/sq3a/ in SQ3A Edition
+//   node tests/apps_test.mjs [--fork sq3a] [--part 0/4] [name ...]
+// --fork sq3a, --fork bandit: those of that firmware
 import fs from 'node:fs';
 import { radio, file, json, check, end } from './radio.mjs';
 import * as shelf from '../web/shelf.js';
@@ -9,7 +9,7 @@ import * as shelf from '../web/shelf.js';
 // These stay open by design: a lock, a home screen (MENU answers yes to SET AS HOME?), a game that EXIT only pauses
 const STAYS = ['LOCKEE', 'SIMPLE HOME', 'MINI SIEGE'];
 const args = process.argv.slice(2);
-const fork = args[0] === '--fork' && !!args.shift(), [fw, at] = fork ? ['sq3a/', 'sq3a/apps/'] : ['fw/', 'apps/'];
+const fork = args[0] === '--fork' ? args.splice(0, 2)[1] : '', [fw, at] = fork ? [`${fork}/`, `${fork}/apps/`] : ['fw/', 'apps/'];
 let part = [0, 1];
 if (args[0] === '--part') { part = args[1].split('/').map(Number); args.splice(0, 2); }
 const apps = json(at + 'index.json').filter((a, k) => args.length ? args.includes(a.name) : k % part[1] === part[0]);
@@ -26,8 +26,9 @@ for (const a of apps) {
     e.pass(1500);
     const w = e.where();                        // empty: the app has the cable
     if (w && !w.includes('app ' + a.name.replace(/ /g, '_'))) why = 'does not open: ' + w;
-    e.shot((fork ? 'apps/sq3a-' : 'apps/') + a.file.replace('.bin', ''));
+    e.shot((fork ? `apps/${fork}-` : 'apps/') + a.file.replace('.bin', ''));
     for (const k of ['5', 'UP', 'DOWN', '2', 'MENU', '6', '*', 'EXIT']) e.tap(k);
+    if (fork === 'bandit' && e.transmits) e.tap('MENU');     // its EXIT does not reach an app that transmits (RICKROLL)
     e.pass(3000);
     for (let k = 0; k < 6 && !e.where().includes('screen MAIN'); k++) e.tap('EXIT');
     if (!why && e.state === 'on' && !STAYS.includes(a.name) && !e.where().includes('screen MAIN')) why = 'does not close: ' + e.where();

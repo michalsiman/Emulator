@@ -161,6 +161,7 @@ export class Emulator {
     };
     if (!this.home()) return false;
     this.press(MENU);
+    if (rows()[1] === 'MENU') return this.openRow(name, rows, digit);
     // APPS and BLUETOOTH are the fourth and the fifth part, whatever they are called in the display's language
     const parts = rows().map(l => / (\d+)-(\d+)$/.exec(l)).filter(Boolean).slice(3, 5);
     if (!parts.length) return this.openIn(name, rows, digit);
@@ -174,6 +175,32 @@ export class Emulator {
           return true;
         }
         for (let k = 0; k < 6; k++) this.press(DOWN);
+      }
+    }
+    this.home();
+    return false;
+  }
+
+  // The same in Bandit: part 4 of its menu, UTILITIES, and part 7, BLUETOOTH, each a list with five rows on the display
+  openRow(name, rows, digit) {
+    for (const part of [4, 7]) {
+      if (!this.home()) return false;
+      this.press(5);
+      this.pass(500);
+      this.press(digit[part]);
+      this.pass(1200);
+      let top = null;
+      for (let at = 0; at < 70; at++) {         // at: the row that is chosen
+        const now = rows().slice(2, 7).map(l => l.replace(/^\d+ /, '').replace(/\s*V\d+\.\d+>?$|\s*>$/, '').trim());
+        top ??= now[0];
+        if (at > 5 && now[0] === top) break;    // from the start again
+        const k = now.indexOf(name);
+        if (k >= 0) {
+          for (let to = Math.max(0, at - 4) + k; at < to; at++) this.press(7);
+          this.press(5);
+          return true;
+        }
+        this.press(7);
       }
     }
     this.home();
