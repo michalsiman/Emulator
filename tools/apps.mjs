@@ -4,7 +4,7 @@
 // Several folders of apps: of an app that is in more than one, the newest; of the same version, the first folder's.
 // The page's own builder of Open UV-5R Mini (web/lib/userapp.js) says how; this only runs the tools it asks for, as
 // kiss_tnc/tests/nbuild.mjs of UV-5R-Mini-Apps does.
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
@@ -88,6 +88,10 @@ await Promise.all(Array.from({ length: +o.jobs }, async () => {
 }));
 list.sort((a, b) => a.title.localeCompare(b.title));
 if (!only.length) writeFileSync(join(OUT, 'index.json'), JSON.stringify(list, null, 1) + '\n');
+// which commits they are from, for the trial builds (.github/workflows/firmware.yml)
+const git = (d, ...w) => spawnSync('git', ['-C', d, ...w], { encoding: 'utf8' }).stdout.trim();
+const from = Object.fromEntries(APPS.filter(d => existsSync(join(d, '.git'))).map(d => [git(d, 'remote', 'get-url', 'origin').replace(/^.*github\.com\/|\.git$/g, '').toLowerCase(), git(d, 'rev-parse', 'HEAD')]));
+if (!only.length) writeFileSync(join(OUT, 'from.json'), JSON.stringify(from, null, 1) + '\n');
 for (const b of bad) console.log('NOT BUILT ' + b);
 console.log(`${list.length} apps, ${(list.reduce((s, a) => s + a.size, 0) / 1024).toFixed(0)} KB; ${bad.length} not built`);
 if (bad.length) process.exitCode = 1;

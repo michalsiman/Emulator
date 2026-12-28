@@ -82,8 +82,13 @@ jobs:
         run: |
           git clone -q "$SOURCE" Open-UV5R-Mini
           git -C Open-UV5R-Mini checkout -q "$TAG"
-          git clone -q --depth 1 https://github.com/michalsiman/UV-5R-Mini-Apps    # it has apps the original does not
-          git clone -q --depth 1 https://github.com/MegaTheLEGEND/UV-5R-Mini-Apps apps-original
+          git clone -q --filter=blob:none https://github.com/michalsiman/UV-5R-Mini-Apps    # it has apps the original does not
+          git clone -q --filter=blob:none https://github.com/MegaTheLEGEND/UV-5R-Mini-Apps apps-original
+          if [ "$GITHUB_EVENT_NAME" = push ]; then       # the apps that are here, as the firmware
+            at() { python3 -c "import json, sys; print(json.load(open('emulator/web/apps/from.json'))[sys.argv[1]])" "$1"; }
+            git -C UV-5R-Mini-Apps checkout -q "$(at michalsiman/uv-5r-mini-apps)"
+            git -C apps-original checkout -q "$(at megathelegend/uv-5r-mini-apps)"
+          fi
           git clone -q --depth 1 https://github.com/jvitkauskas/pi32v2-isa
 
       - name: The compiler and JieLi's libraries, the ones that release was made with
