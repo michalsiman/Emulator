@@ -35,7 +35,7 @@ export function frame(to, from, text, via = ['WIDE1-1']) {
 }
 
 // What the BK4819's FIFO holds of it: flags, stuffing, NRZI; one sample of the line a bit, or two (twice: 2400 a second)
-export function fifo(f, twice, before = 8, after = 3) {
+export function fifo(f, twice, before = 8, after = 8) {      // after: as a transmitter does; the modem hands over 8 bytes at a time, and an app may drop the rest
   const bits = [], flag = () => { for (let k = 0; k < 8; k++) bits.push(0x7E >> k & 1); }, c = fcs(f);
   for (let k = 0; k < before; k++) flag();
   let ones = 0;
