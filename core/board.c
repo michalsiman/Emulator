@@ -32,6 +32,7 @@ static int timed;                               /* 0: each look at the clock is 
 static u32 clock_ms, clock_part;                /* thousandths of clock_ms */
 static u64 clock_steps;
 #define STEPS_PER_MS 48000u
+static u32 steps_per_ms = STEPS_PER_MS, wire_steps = STEPS_PER_MS;      /* now, and while an app reads the wire */
 #define LOOK_COST    2000u                      /* a look costs that many instructions, so waiting loops end soon */
 
 /* inputs */
@@ -435,7 +436,7 @@ static u32 look(void)
 		return ++clock_ms;
 	u64 n = (cpu.steps - clock_steps) + LOOK_COST;
 	clock_steps = cpu.steps;
-	n = n * 1000 / STEPS_PER_MS + clock_part;
+	n = n * 1000 / steps_per_ms + clock_part;
 	clock_ms += (u32)(n / 1000);
 	clock_part = (u32)(n % 1000);
 	return clock_ms;
@@ -467,7 +468,7 @@ static int squelch_open;
 static u32 squelch_f, air_seed = 7;
 static u8 fsk[4096];                            /* a packet at the modem, as a transmitter's FIFO had it */
 static int fsk_len, fsk_pos;                    /* pos -2: its sync word not taken yet */
-static u32 fsk_f, fsk_until;
+static u32 fsk_f, fsk_until, fsk_from;          /* from: when its sync word was taken */
 static u8 dtmf[32];
 static int dtmf_n;
 static u8 sent[4096];                           /* what the firmware puts into the modem to send */
@@ -536,7 +537,7 @@ static Cpu wire_keep;
 
 static u32 wire_now(void)                       /* the time in samples: 24 a millisecond */
 {
-	u64 part = clock_part + (cpu.steps - clock_steps) * 1000 / STEPS_PER_MS;
+	u64 part = clock_part + (cpu.steps - clock_steps) * 1000 / steps_per_ms;
 	return clock_ms * 24 + (u32)(part * 24 / 1000);
 }
 
@@ -546,11 +547,23 @@ static int wire_noise(int size)                 /* -size to size */
 	return (int)((wire_seed >> 16 & 0x7FFF) * (u32)(2 * size + 1) >> 15) - size;
 }
 
+/* The chip's own tone at its audio output, too low for the speaker: with it new apps find out whether the wire is there
+ * (wirecheck.h of UV-5R-Mini-Apps, which measured 12.8 converter steps on a radio with it) */
+static int wire_tone(u32 t)
+{
+	if (bk[0x30] != 0x0302 || !(bk[0x70] & 0x8000))
+		return 0;
+	u32 at = (u32)((u64)t * bk[0x71] * 65536u / (24000u * 1032u / 100u)) & 0xFFFF;
+	int x = (int)(at & 0x7FFF), y = (int)((s64)x * (0x8000 - x) >> 13);       /* half a wave, 0 to 32768 */
+	y = y * 205 / 32768 * (int)(bk[0x70] >> 8 & 0x7F) / 32;
+	return at & 0x8000 ? -y : y;
+}
+
 static void wire_block(void)
 {
 	u32 now = wire_now();
 	if ((s32)(now - wire_at) < WIRE_BLOCK) {
-		wire_look = cpu.steps + (u64)(WIRE_BLOCK - (s32)(now - wire_at)) * (STEPS_PER_MS / 24);
+		wire_look = cpu.steps + (u64)(WIRE_BLOCK - (s32)(now - wire_at)) * (steps_per_ms / 24);
 		return;
 	}
 	if (cpu.then >= 0 || io_read(IPMASK, 4))             /* in an if-block, or interrupts are held */
@@ -562,8 +575,8 @@ static void wire_block(void)
 	wire_busy = 1;
 	cpu.sp = (cpu.sp - 2 * WIRE_BLOCK - 32) & ~7u;
 	for (u32 k = 0; k < WIRE_BLOCK; k++) {
-		int v = -672 + (wire_there ? receiving() ? wire_noise(noise) : 0 : wire_noise(16));
 		u32 t = wire_at + k;
+		int v = -672 + (wire_there ? receiving() ? wire_noise(noise) : wire_tone(t) : wire_noise(16));
 		if (wire_there && who >= 0 && who == wire_station && t - wire_from < wire_to - wire_from)
 			v += wire_ring[t % WIRE_RING];
 		v = v > 8176 ? 8176 : v < -8192 ? -8192 : v & ~15;       /* ten bits, as the converter has them */
@@ -594,6 +607,9 @@ EXPORT void emu_wire_set(int there, int who) { wire_there = there; wire_station 
 EXPORT void emu_wire_has(u32 from, u32 to) { wire_from = from; wire_to = to; }
 EXPORT s16 *emu_pcm(void);
 EXPORT u32 emu_pcm_take(void);
+/* The processor's clock while an app reads the wire, in instructions a millisecond: from v1.0.28 on the firmware makes it
+ * 160 MHz (APP_WireStart in fmrx.c) */
+EXPORT void emu_wire_clock(u32 steps) { wire_steps = steps; }
 EXPORT int emu_wire_on(void) { return wire_tap != 0; }
 EXPORT u32 emu_tuned(void) { return tuned(); }
 
@@ -626,6 +642,22 @@ static int modem(void)                          /* a packet is there and the rec
 	return fsk_len && bk[0x59] & 0x1000 && bk[0x3F] & 0x1000 && (!fsk_f || (d < 600 && d > -600));
 }
 
+/* What the modem has to say of it: its sync word; four more words (REG_5E) in the FIFO, which fills as fast as the bits
+ * come (REG_72); the end, when it has as many bytes as the window (REG_5D) is long. After a shorter packet it says nothing
+ * more: the count stops with the carrier, and the firmware takes what is left after a while. */
+static u32 modem_flags(void)
+{
+	if (!modem())
+		return 0;
+	if (fsk_pos < 0)
+		return 2;
+	int k = (int)(bk[0x5E] & 7) * 2, window = (int)((bk[0x5D] >> 8 & 0xFF) | (bk[0x5D] & 0xE0) << 3) + 1;
+	u32 came = (u32)((u64)(clock_ms - fsk_from) * bk[0x72] / 82593u);       /* bytes: 24778 is 2400 bits a second */
+	if (came < (u32)(fsk_pos + k))
+		return 0;
+	return fsk_pos + k >= window ? 0x3000 : fsk_pos + k <= fsk_len ? 0x1000 : 0;
+}
+
 static u32 bk_read(u32 r)
 {
 	int who;
@@ -633,7 +665,7 @@ static u32 bk_read(u32 r)
 	switch (r) {
 	case 0x0C:
 		v = squelch() ? 2 : 0;
-		if (modem() || bk[0x59] & 0x800 || (dtmf_n && v && bk[0x24] & 0x20))
+		if (modem_flags() || bk[0x59] & 0x800 || (dtmf_n && v && bk[0x24] & 0x20))
 			v |= 1;
 		t = heard_tone();
 		if (t && t + t / 60 >= ctc1 && t <= ctc1 + ctc1 / 60)
@@ -696,11 +728,9 @@ static void bk_write(u32 r, u32 v)
 			dtmf_n--;
 			for (int k = 0; k < dtmf_n; k++)
 				dtmf[k] = dtmf[k + 1];
-		} else if (modem()) {
-			int k = (int)(bk[0x5E] & 7) * 2;
-			bk[2] = fsk_pos < 0 ? 2 : fsk_pos + k < fsk_len ? 0x1000 : 0x3000;
-			if (fsk_pos < 0)
-				fsk_pos = 0;
+		} else if ((bk[2] = modem_flags()) == 2) {
+			fsk_pos = 0;
+			fsk_from = clock_ms;
 		}
 	}
 }
@@ -826,6 +856,8 @@ static void do_hook(int h)
 			ret(0);
 			break;
 		}
+		look();
+		steps_per_ms = wire_steps;
 		wire_tap = R[0];
 		wire_at = wire_now();
 		wire_count = 0;
@@ -843,7 +875,7 @@ static void do_hook(int h)
 		ret(n);
 		break;
 	}
-	case H_WIRE_STOP: wire_tap = 0; ret(0); break;
+	case H_WIRE_STOP: look(); steps_per_ms = STEPS_PER_MS; wire_tap = 0; ret(0); break;
 	case H_WIRE_ON: ret(wire_tap != 0); break;
 	case H_WIRE_COUNT: ret(wire_count); break;
 	case H_WIRE_FILLED: ret(0); break;
@@ -1061,6 +1093,7 @@ EXPORT void emu_power_on(int real_time)
 	memset(station, 0, sizeof station);
 	fsk_len = dtmf_n = squelch_open = 0;
 	wire_tap = wire_busy = 0;
+	steps_per_ms = STEPS_PER_MS;
 	pcm_on = 0;
 	pcm_n = pcm_queued = 0;
 	wire_from = wire_to = 0;

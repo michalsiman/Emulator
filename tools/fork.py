@@ -26,10 +26,14 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SKIP = {'sq3a': 'battery,meter,repeaters,localization',
         'bandit': 'weather,heard,zones,theme,sdr,chbook,morseapp,phare,bitchat'}
 
+# Later versions of these are made for the fast clock that Open UV-5R Mini has from v1.0.28 on. The forks do not have it: there
+# DMR 2.0 does not open and P25 2.1 loses half of the voice. So they get the ones before, from this commit of UV-5R-Mini-Apps.
+OLDER = ('5582615aafc117ce649f4a037c30e190b4510acc', ['dmr', 'p25'])
+
 
 def functions(source):
     words = (line.split('#')[0].split() for line in open(os.path.join(source, 'src/module/modules.def'), encoding='utf-8'))
-    return [w[1] for w in words if w and w[0] == 'fn']
+    return [w[1].split('=')[0] for w in words if w and w[0] == 'fn']
 
 
 def names(source):
@@ -85,9 +89,18 @@ def main():
             for f in ('palette.h', 'theme_rules.h'):
                 open(os.path.join(own, 'skins', f), 'w', encoding='utf-8').write(mksite.app_source(mksite.SKINS, f))
             folders += ',' + own
+        older = os.path.join(tmp, 'older')
+        os.mkdir(older)
+        for d in a.apps.split(','):
+            if subprocess.run(['git', '-C', d, 'cat-file', '-e', OLDER[0]], capture_output=True).returncode == 0:
+                tar = run('git', '-C', d, 'archive', OLDER[0], *OLDER[1], capture_output=True).stdout
+                run('tar', 'x', '-C', older, input=tar)
+                break
+        else:
+            sys.exit('no commit %s in %s' % (OLDER[0], a.apps))
         # some apps use what only Open UV-5R Mini has: apps.mjs says which, and they are not offered
         subprocess.run(['node', os.path.join(ROOT, 'tools', 'apps.mjs'), '--apps', folders, '--open', fork, '--llvm', llvm,
-                        '--out', os.path.join(out, 'apps'), '--skip', SKIP[a.kind]])
+                        '--out', os.path.join(out, 'apps'), '--skip', SKIP[a.kind], '--older', older])
     print('%d functions in common, %d apps' % (pack['common'], len(json.load(open(os.path.join(out, 'apps', 'index.json'))))))
 
 

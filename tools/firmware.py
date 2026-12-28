@@ -10,7 +10,7 @@ import subprocess
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-LANGUAGES = ['', 'es', 'de', 'pl', 'cs', 'ru', 'it', 'fr']      # by the number UI_LANGUAGE has in features.mk
+LANGUAGES = ['', 'es', 'de', 'pl', 'cs', 'ru', 'it', 'fr', 'tr']      # by the number UI_LANGUAGE has in features.mk
 
 
 def main():

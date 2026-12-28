@@ -30,7 +30,7 @@ without a server (tested by `node tests/bundle_test.cjs`).
 
 | Firmware | Version | Source |
 | --- | --- | --- |
-| Open UV-5R Mini | v1.0.27 | <https://github.com/MegaTheLEGEND/Open-UV5R-Mini> |
+| Open UV-5R Mini | v1.0.28 | <https://github.com/MegaTheLEGEND/Open-UV5R-Mini> |
 | [SQ3A Edition](https://uv5r.sq3a.pl/), a fork by Artur SQ3A with Multiwatch and Polish menus | v2.1.5 | <https://github.com/kosonowski/Open-UV5R-Mini-SQ3A> |
 | Bandit, a fork by Christopher Van Hoose with its own screens and menus | 1.18 | <https://github.com/cvhviz/Open-UV5R-Mini> |
 
@@ -39,13 +39,16 @@ without a server (tested by `node tests/bundle_test.cjs`).
 - v2.1.5 is the newest version with its source on GitHub. The author's page has newer ones.
 - The apps are built for each firmware apart, because they give apps different functions from number 212 on
   (Bandit has none after that). Two apps
-  that need Open UV-5R Mini v1.0.27, NIGHT VISION and SIMPLE HOME, are not offered in SQ3A Edition, and its app
+  that need a newer Open UV-5R Mini, NIGHT VISION and SIMPLE HOME, are not offered in SQ3A Edition, and its app
   REPEATERS is left out because its list is data of a third party.
 - In SQ3A Edition the display is switched off with its light, so a picture in the SSTV app loses its upper part when the
   light goes out in the middle of it. DTMF is decoded only after it is switched on in SYSTEM. Both are the firmware's doing.
 - In Bandit, WEATHER, HEARD, ZONES (BANKS), THEME, SDR and CHANNELS are part of the firmware. MORSE, PHARE and BITCHAT are not
   offered, because its author switched off what they need. EXIT does not reach an app while it transmits, so RICKROLL is
   stopped with MENU: that is the firmware's doing too. It has English only.
+- DMR 1.2 and P25 1.5 are kept for the two forks. The later ones are made for the fast clock (160 MHz while an app decodes)
+  that Open UV-5R Mini has from v1.0.28 on: without it DMR 2.0 does not open and P25 2.1 loses half of the voice. YSF,
+  D-STAR, DPMR, M17 and P25-P2 open in all three, but there is no test signal for them here, so what they decode was not tried.
 - The daily check for a new release looks only at Open UV-5R Mini.
 
 ## Stages
@@ -54,7 +57,7 @@ without a server (tested by `node tests/bundle_test.cjs`).
 | --- | --- | --- |
 | 1 | processor, start-up, display, keys, PTT, captions and the clean shot | works |
 | 2 | both flash chips kept in the browser: settings, channels, apps; a backup file | works |
-| 3 | installing and running mini apps | works: the 70 of [UV-5R-Mini-Apps](https://github.com/MegaTheLEGEND/UV-5R-Mini-Apps) and [its fork](https://github.com/michalsiman/UV-5R-Mini-Apps) are in the page, others from a built `.bin` or from an address, also as source |
+| 3 | installing and running mini apps | works: the 76 of [UV-5R-Mini-Apps](https://github.com/MegaTheLEGEND/UV-5R-Mini-Apps) and [its fork](https://github.com/michalsiman/UV-5R-Mini-Apps) are in the page, others from a built `.bin` or from an address, also as source |
 | 4 | recording a video in the page: radio, caption and sound; wide, tall or square | works. mp4 where the browser can make it, else webm |
 | 5 | sound | works: the radio's beeps and tones, receiver noise, and a signal with Morse code or a sound file. To do: FM radio, decoded voice, the sound of what is transmitted |
 | 6 | what is on the air: a signal of a chosen level and content, a busy band of made-up stations, APRS packets, DTMF, CTCSS | works for the receiver, the squelch, scanning, the spectrum, APRS and KISS TNC. To do: digital voice, text messages, a computer on the cable |

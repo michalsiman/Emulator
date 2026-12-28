@@ -45,7 +45,8 @@ def pack(nm, build, name='', commit='', lang=''):
     if missing:
         raise SystemExit('not in this build: ' + ', '.join(missing))
     extra = [[system[n], h, 1] for n, h in {**BT, **CALIB, **TIME, **SOUND, **WIRE, **VOICE}.items() if n in system]
-    return {'name': name, 'commit': commit, **({'lang': lang} if lang else {}), 'hooks': hooks, 'page': extra,
+    fast = {'wireclock': 160000} if 'APP_WireStart' in system else {}     # 160 MHz while an app reads the wire
+    return {'name': name, 'commit': commit, **({'lang': lang} if lang else {}), **fast, 'hooks': hooks, 'page': extra,
             'ramfuncEnd': [core['__ramfunc_end'], system['__ramfunc_end']]}
 
 

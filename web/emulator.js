@@ -40,6 +40,7 @@ export class Emulator {
       if (!(name in ids) || !x.emu_hook(at, ids[name], system)) throw new Error('firmware.json: ' + name);
     }
     pack.ramfuncEnd.forEach((end, k) => x.emu_ramfunc_end(k, end));
+    if (pack.wireclock) x.emu_wire_clock(pack.wireclock);
     this.image = image;
     this.reset(flash);
     this.powerOn();

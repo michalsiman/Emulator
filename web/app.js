@@ -551,7 +551,7 @@ $('dtmf').onclick = () => { if (!emu) return; if (!$('signal').checked) { $('sig
 for (const [id, { name }] of [['auto', { name: '' }], ...Object.entries(T)]) { const o = new Option(name, id); if (id !== 'auto') o.lang = id; $('lang').add(o); }
 $('lang').value = choice;
 // the languages of the radio's own display (tools/firmware.py); in the single file only the first is there
-const SPEAKS = { en: 'English', cs: 'Čeština', de: 'Deutsch', es: 'Español', fr: 'Français', it: 'Italiano', pl: 'Polski', ru: 'Русский' };
+const SPEAKS = { en: 'English', cs: 'Čeština', de: 'Deutsch', es: 'Español', fr: 'Français', it: 'Italiano', pl: 'Polski', ru: 'Русский', tr: 'Türkçe' };
 $('lcdlang').append(...Object.entries(SPEAKS).map(([id, name]) => new Option(name, id)));
 $('which').append(...Object.entries(FIRMWARES).map(([id, f]) => new Option(f.name, id)));
 $('whichline').hidden = !!window.FILES;

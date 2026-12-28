@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import { radio, file, check, end } from './radio.mjs';
 import * as shelf from '../web/shelf.js';
 
-const WORDS = { es: 'EMISION', de: 'SENDEN', pl: 'NADAJ', cs: 'APLIKACE', ru: 'PEREDACA', it: 'TRASMETTI', fr: 'EMETTRE' };
+const WORDS = { es: 'EMISION', de: 'SENDEN', pl: 'NADAJ', cs: 'APLIKACE', ru: 'PEREDACA', it: 'TRASMETTI', fr: 'EMETTRE', tr: 'UYGULAMA' };
 let e = await radio();
 e.change(x => shelf.put(x, file('apps/okfreq.bin')));
 e.pass(4000);
