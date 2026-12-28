@@ -20,12 +20,15 @@ let choice = prefs.get('lang') in T ? prefs.get('lang') : 'auto', lang;      // 
 let emu = null, air = null, power = null, error = '';
 const t = k => T[lang][k] ?? T.en[k];
 
-// The firmwares: where each one is, and where its two chips are kept. SQ3A Edition and Bandit are forks with settings, menus
-// and functions for apps of their own, so each is like another radio: nothing of the one gets into the other.
+// The firmwares: where each one is, and where its two chips are kept. The others are forks with settings, menus and
+// functions for apps of their own, so each is like another radio: nothing of the one gets into the other.
 const FIRMWARES = {
   open: { name: 'Open UV-5R Mini', at: 'fw/', apps: 'apps/', headers: 'make/src.json', chips: 'flash', source: 'https://github.com/MegaTheLEGEND/Open-UV5R-Mini' },
   sq3a: { name: 'SQ3A Edition', at: 'sq3a/', apps: 'sq3a/apps/', headers: 'sq3a/src.json', chips: 'flash-sq3a', source: 'https://github.com/kosonowski/Open-UV5R-Mini-SQ3A' },
   bandit: { name: 'Bandit', at: 'bandit/', apps: 'bandit/apps/', headers: 'bandit/src.json', chips: 'flash-bandit', source: 'https://github.com/cvhviz/Open-UV5R-Mini' },
+  hacked: { name: 'Hacked Edition', at: 'hacked/', apps: 'hacked/apps/', headers: 'hacked/src.json', chips: 'flash-hacked', source: 'https://github.com/fernandofatech/uv5r-mini-hacked' },
+  ditos: { name: 'DitOS', at: 'ditos/', apps: 'ditos/apps/', headers: 'ditos/src.json', chips: 'flash-ditos', source: 'https://github.com/tylr-r/DitOS' },
+  simple: { name: 'Chicago simple', at: 'simple/', apps: 'simple/apps/', headers: 'simple/src.json', chips: 'flash-simple', source: 'https://github.com/Chicago-Offline/Open-UV5R-Mini' },
 };
 let which = 'open';                             // the one that runs
 
@@ -601,7 +604,7 @@ requestAnimationFrame(frame);
 const load = async f => { if (window.FILES) return Uint8Array.from(atob(window.FILES[f]), c => c.charCodeAt(0)); const r = await fetch(f); if (!r.ok) throw new Error(`${f} (${r.status})`); return new Uint8Array(await r.arrayBuffer()); };
 const read = b => JSON.parse(new TextDecoder().decode(b));
 // The radio with that firmware, and with these chips. speaks: the language of the display of Open UV-5R Mini ('en': the one in
-// fw/ itself); SQ3A Edition has its languages in the radio's own menu, Bandit only English
+// fw/ itself); SQ3A Edition and Hacked Edition have theirs in the radio's own menu, the others only English
 async function turnOn(kind, speaks, flash) {
   const f = FIRMWARES[kind], at = kind !== 'open' || speaks === 'en' ? f.at : `${f.at}${speaks}/`;
   const [wasm, pack, bin] = await Promise.all(['emu.wasm', at + 'firmware.json', at + 'firmware.bin'].map(load));

@@ -30,7 +30,7 @@ for (const a of apps) {
     for (const k of ['5', 'UP', 'DOWN', '2', 'MENU', '6', '*', 'EXIT']) e.tap(k);
     if (fork === 'bandit' && e.transmits) e.tap('MENU');     // its EXIT does not reach an app that transmits (RICKROLL)
     e.pass(3000);
-    for (let k = 0; k < 6 && !e.where().includes('screen MAIN'); k++) e.tap('EXIT');
+    for (let k = 0; k < 9 && !e.where().includes('screen MAIN'); k++) e.tap('EXIT');
     if (!why && e.state === 'on' && !STAYS.includes(a.name) && !e.where().includes('screen MAIN')) why = 'does not close: ' + e.where();
   }
   if (e.state !== 'on') why = e.state + ' ' + e.message;

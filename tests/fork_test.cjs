@@ -1,5 +1,6 @@
 // The other firmwares. SQ3A Edition: chosen on the page, with its own memory and apps; its Polish menu; an app built from
-// source for it; an app built for Open UV-5R Mini is not taken; both survive a reload. Bandit: the same in short. Pictures go into build/.
+// source for it; an app built for Open UV-5R Mini is not taken; both survive a reload. Bandit: the same in short. The others: they run
+// and open an app. Pictures go into build/.
 //   node tests/fork_test.cjs      (needs Playwright; the compiler from build/compiler/ if it is there, else from the network)
 const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path');
@@ -42,7 +43,7 @@ USER_APP("FORK TEST", enter, key, tick, leave, "TEST");
   p.on('pageerror', e => errors.push(e.message));
   const started = () => p.waitForFunction(() => window.emulator && window.emulator.ms > 3500 && !document.getElementById('which').disabled, null, { timeout: 30000 });
   const screen = () => p.evaluate(() => (window.emulator.ask('!screen') || []).join('\n'));
-  const NAME = { open: /^Firmware v1/, sq3a: /^SQ3A Edition v2/, bandit: /^Bandit 1/ };
+  const NAME = { open: /^Firmware v1/, sq3a: /^SQ3A Edition v2/, bandit: /^Bandit 1/, hacked: /^Hacked Edition 0/, ditos: /^DitOS 20/, simple: /^Chicago simple 20/ };
   const to = async kind => { await p.selectOption('#which', kind); await p.waitForFunction(r => new RegExp(r).test(document.getElementById('fw').textContent) && !document.getElementById('which').disabled, NAME[kind].source, { timeout: 30000 }); };
   const type = s => p.evaluate(s => { for (const c of s) window.emulator.press([16, 9, 10, 11, 13, 14, 15, 17, 18, 19][+c]); window.emulator.pass(1500); }, s);
   const add = async address => {
@@ -100,6 +101,18 @@ USER_APP("FORK TEST", enter, key, tick, leave, "TEST");
   await p.reload();
   await started();
   check('after a reload it is as it was', await p.inputValue('#which') === 'bandit' && /146\.550/.test(await screen()));
+  for (const kind of ['hacked', 'ditos', 'simple']) {
+    await to(kind);
+    const fresh = await p.locator('#applist .in').count() === 0;
+    await p.fill('#find', 'snake');
+    await p.click('#applist button');
+    await p.click('#appopen');
+    await p.waitForFunction(() => /app SNAKE/.test((window.emulator.ask('!state') || []).join()), null, { timeout: 20000 });
+    await p.evaluate(() => { window.emulator.home(); });
+    await p.waitForTimeout(150);
+    await p.screenshot({ path: `${out}/${kind}.png` });
+    check('it runs, as new, and opens an app: ' + await p.textContent('#fw'), fresh);
+  }
   await to('sq3a');
   check('and SQ3A Edition still has its own', /1 4 5 \. 3 5/.test(await screen()));
   check('no errors in the page' + (errors.length ? ': ' + errors.join('; ') : ''), !errors.length);

@@ -1,0 +1,1749 @@
+{
+"name": "0.6.1",
+"commit": "86efd16",
+"hooks": [
+[
+31468584,
+"delay",
+0
+],
+[
+31468488,
+"delay",
+0
+],
+[
+31468352,
+"core:EXTFLASH_Read",
+0
+],
+[
+31463764,
+"core:UPDATE_Mode",
+0
+],
+[
+33559224,
+"FLASH_Read",
+0
+],
+[
+33559330,
+"FLASH_Erase4K",
+0
+],
+[
+33559562,
+"FLASH_Program",
+0
+],
+[
+33559554,
+"FLASH_Read",
+1
+],
+[
+33559660,
+"FLASH_Erase4K",
+1
+],
+[
+33559812,
+"FLASH_Program",
+1
+],
+[
+33559994,
+"FLASH_DropCache",
+1
+],
+[
+31562850,
+"SYSTEM_DelayMs",
+1
+],
+[
+31562548,
+"SYSTEM_DelayUs",
+1
+],
+[
+31562624,
+"SYSTEM_Ms",
+1
+],
+[
+31562922,
+"SYSTEM_WaitUntil",
+1
+],
+[
+31569182,
+"EXTFLASH_Init",
+1
+],
+[
+31569204,
+"EXTFLASH_ReadId",
+1
+],
+[
+31569382,
+"EXTFLASH_Read",
+1
+],
+[
+31569450,
+"EXTFLASH_Erase4K",
+1
+],
+[
+31569888,
+"EXTFLASH_Program",
+1
+],
+[
+31569862,
+"EXTFLASH_ReadStatus",
+1
+],
+[
+31561952,
+"UART_Receive",
+1
+],
+[
+31561544,
+"UART_Send",
+1
+],
+[
+31561438,
+"UART_SendStart",
+1
+],
+[
+31562072,
+"UART_PauseRx",
+1
+],
+[
+31567074,
+"KEYBOARD_Poll",
+1
+],
+[
+31640590,
+"BT_LeAdvStart",
+1
+],
+[
+31640708,
+"BT_LeAdvStop",
+1
+],
+[
+31563206,
+"BK4819_ReadRegister",
+1
+],
+[
+31563414,
+"BK4819_WriteRegister",
+1
+],
+[
+31482836,
+"_start",
+1
+],
+[
+31600510,
+"delay",
+1
+]
+],
+"page": [
+[
+31639162,
+"bt init",
+1
+],
+[
+31639288,
+"bt raw",
+1
+],
+[
+31640750,
+"bt is on",
+1
+],
+[
+31640368,
+"return 1",
+1
+],
+[
+31640430,
+"return 0",
+1
+],
+[
+31640474,
+"return 0",
+1
+],
+[
+31637590,
+"return 0",
+1
+],
+[
+31547568,
+"return 1",
+1
+],
+[
+31547578,
+"pa bias",
+1
+],
+[
+31547998,
+"pa gain",
+1
+],
+[
+31547766,
+"calib byte",
+1
+],
+[
+31562786,
+"raw clock",
+1
+],
+[
+31598112,
+"FMRX_Beep",
+1
+],
+[
+31598272,
+"FMRX_Tone2",
+1
+],
+[
+31598388,
+"FMRX_BeepCancel",
+1
+],
+[
+31568594,
+"WIRE_Start",
+1
+],
+[
+31568810,
+"WIRE_Stop",
+1
+],
+[
+31568844,
+"WIRE_On",
+1
+],
+[
+31568860,
+"WIRE_Count",
+1
+],
+[
+31568870,
+"WIRE_Filled",
+1
+],
+[
+31598410,
+"FMRX_PcmStart",
+1
+],
+[
+31598502,
+"FMRX_PcmPut",
+1
+],
+[
+31598576,
+"FMRX_PcmQueued",
+1
+],
+[
+31598590,
+"FMRX_PcmStop",
+1
+]
+],
+"ramfuncEnd": [
+33559944,
+33564948
+],
+"common": 212,
+"functions": 213,
+"menu": "hacked",
+"names": {
+"MENU": [
+"MENU",
+"MENU"
+],
+"CHANNEL": [
+"CANAL",
+"CANAL"
+],
+"SCAN": [
+"VARREDURA",
+"BARRIDO"
+],
+"TRANSMIT": [
+"TRANSMITIR",
+"TRANSMITIR"
+],
+"APPS": [
+"APPS",
+"APPS"
+],
+"SYSTEM": [
+"SISTEMA",
+"SISTEMA"
+],
+"BUTTON MAP": [
+"TECLAS",
+"TECLAS"
+],
+"ABOUT": [
+"SOBRE",
+"ACERCA DE"
+],
+"WATCH MODE": [
+"MODO ESCUTA",
+"MODO ESCUCHA"
+],
+"MEMORY": [
+"MEMORIA",
+"MEMORIA"
+],
+"SCAN MODE": [
+"MODO VARRER",
+"MODO BARRIDO"
+],
+"SQUELCH": [
+"SILENCIADOR",
+"SQUELCH"
+],
+"STEP": [
+"PASSO",
+"PASO"
+],
+"BANDWIDTH": [
+"LARGURA",
+"ANCHO BANDA"
+],
+"MODULATION": [
+"MODULACAO",
+"MODULACION"
+],
+"RX TONE": [
+"TOM RX",
+"TONO RX"
+],
+"TX TONE": [
+"TOM TX",
+"TONO TX"
+],
+"SHIFT": [
+"DESVIO",
+"DUPLEX"
+],
+"OFFSET": [
+"VALOR DESVIO",
+"VALOR OFFSET"
+],
+"TX POWER": [
+"POTENCIA TX",
+"POTENCIA TX"
+],
+"TONE SCAN": [
+"BUSCA TOM",
+"BUSCA TONO"
+],
+"TSCAN SAVE": [
+"SALVAR TOM",
+"GUARDA TONO"
+],
+"SAVE CH": [
+"SALVAR CANAL",
+"GUARDA CANAL"
+],
+"DEL CH": [
+"APAGAR CANAL",
+"BORRA CANAL"
+],
+"SCAN ADD": [
+"NA VARREDURA",
+"EN BARRIDO"
+],
+"CH NAME": [
+"NOME CANAL",
+"NOMBRE CANAL"
+],
+"FREQUENCY": [
+"FREQUENCIA",
+"FRECUENCIA"
+],
+"HOME APP": [
+"APP INICIAL",
+"APP INICIAL"
+],
+"RADIO NAME": [
+"NOME RADIO",
+"NOMBRE RADIO"
+],
+"ZONE": [
+"ZONA",
+"ZONA"
+],
+"BACKLIGHT": [
+"LUZ DA TELA",
+"LUZ PANTALLA"
+],
+"BEEP": [
+"BIPE",
+"PITIDO"
+],
+"TX TIMEOUT": [
+"LIMITE TX",
+"LIMITE TX"
+],
+"BUSY LOCK": [
+"BLOQ OCUPADO",
+"BLOQ OCUPADO"
+],
+"TAIL ELIM": [
+"SEM CAUDA",
+"SIN COLA"
+],
+"RPT TAIL": [
+"CAUDA RPT",
+"COLA RPT"
+],
+"SIDETONE": [
+"TOM LOCAL",
+"TONO LOCAL"
+],
+"VOX LEVEL": [
+"NIVEL VOX",
+"NIVEL VOX"
+],
+"VOX DELAY": [
+"ATRASO VOX",
+"RETARDO VOX"
+],
+"DTMF HOLD": [
+"ESPERA DTMF",
+"ESPERA DTMF"
+],
+"AUTO LOCK": [
+"TRAVA AUTO",
+"BLOQ AUTO"
+],
+"MENU EXIT": [
+"SAIDA MENU",
+"SALIDA MENU"
+],
+"SHOW A AS": [
+"MOSTRAR A",
+"MOSTRAR A"
+],
+"SHOW B AS": [
+"MOSTRAR B",
+"MOSTRAR B"
+],
+"BATTERY": [
+"BATERIA",
+"BATERIA"
+],
+"SLEEP": [
+"DORMIR",
+"REPOSO"
+],
+"BAT SAVE": [
+"ECONOMIA",
+"AHORRO"
+],
+"= PRESS": [
+"= TOQUE",
+"= TOQUE"
+],
+"= DOUBLE": [
+"= DUPLO",
+"= DOBLE"
+],
+"= HOLD": [
+"= SEGURAR",
+"= LARGO"
+],
+"LOCK PTT": [
+"TRAVA PTT",
+"BLOQ PTT"
+],
+"LAMP PRESS": [
+"LANTERNA",
+"LINTERNA"
+],
+"A/B HOLD": [
+"SEGURAR A/B",
+"A/B LARGO"
+],
+"V/M HOLD": [
+"SEGURAR V/M",
+"V/M LARGO"
+],
+"MENU HOLD": [
+"SEGURAR MENU",
+"MENU LARGO"
+],
+"AM FIX": [
+"CORRIGE AM",
+"CORRIGE AM"
+],
+"CHG SLEEP": [
+"DORME CARGA",
+"REPOSO CARGA"
+],
+"MIC GAIN": [
+"GANHO MIC",
+"GANANCIA MIC"
+],
+"MIC METER": [
+"MEDIDOR MIC",
+"MEDIDOR MIC"
+],
+"AWAKE LED": [
+"LED ACORDADO",
+"LED ACTIVO"
+],
+"SKIP TIME": [
+"TEMPO PULO",
+"TIEMPO SALTO"
+],
+"BRIGHTNESS": [
+"BRILHO",
+"BRILLO"
+],
+"KEY TEST": [
+"TESTE TECLAS",
+"TEST TECLAS"
+],
+"SLEEP NOW": [
+"DORMIR AGORA",
+"REPOSO YA"
+],
+"TASK MANAGER": [
+"TAREFAS",
+"TAREAS"
+],
+"REGION": [
+"REGIAO",
+"REGION"
+],
+"TX LOCK": [
+"TRAVA TX",
+"BLOQUEO TX"
+],
+"BRAZIL": [
+"BRASIL",
+"BRASIL"
+],
+"R1 EUROPE/AFRICA": [
+"R1 EUROPA/AFRICA",
+"R1 EUROPA/AFRICA"
+],
+"PC INSTALL": [
+"INSTALAR PC",
+"INSTALAR PC"
+],
+"BATT RESET": [
+"ZERAR BAT",
+"REINICIA BAT"
+],
+"WELCOME": [
+"ABERTURA",
+"BIENVENIDA"
+],
+"AUTO SHIFT": [
+"DESVIO AUTO",
+"DUPLEX AUTO"
+],
+"SCREEN+TUNE": [
+"TELA E SOM",
+"PANTALLA+SON"
+],
+"SCREEN ONLY": [
+"SO TELA",
+"SOLO DISPLAY"
+],
+"BAND": [
+"FAIXA",
+"BANDA"
+],
+"BAND SCAN": [
+"VARRE FAIXA",
+"BARRE BANDA"
+],
+"THEME": [
+"TEMA",
+"TEMA"
+],
+"SLOT A": [
+"LADO A",
+"LADO A"
+],
+"SLOT B": [
+"LADO B",
+"LADO B"
+],
+"SLOT C": [
+"LADO C",
+"LADO C"
+],
+"PRIO EVERY": [
+"PRIO A CADA",
+"PRIO CADA"
+],
+"PRIO CH": [
+"CANAL PRIO",
+"CANAL PRIO"
+],
+"SCAN LIST": [
+"LISTA VARRER",
+"LISTA BARRER"
+],
+"LAYOUT": [
+"DISPOSICAO",
+"DISPOSICION"
+],
+"LOW POWER": [
+"TELA ECO",
+"PANTALLA ECO"
+],
+"CALLSIGN": [
+"INDICATIVO",
+"INDICATIVO"
+],
+"CW ID EVERY": [
+"INTERVALO",
+"INTERVALO"
+],
+"FM RADIO": [
+"RADIO FM",
+"RADIO FM"
+],
+"WEATHER": [
+"METEOROLOGIA",
+"METEOROLOGIA"
+],
+"HEARD": [
+"OUVIDOS",
+"ESCUCHADOS"
+],
+"SYSTEM INFO": [
+"INFO SISTEMA",
+"INFO SISTEMA"
+],
+"OFF": [
+"DESL",
+"APAG"
+],
+"ON": [
+"LIG",
+"ENC"
+],
+"SINGLE VFO": [
+"VFO UNICO",
+"VFO UNICO"
+],
+"SINGLE WATCH": [
+"ESCUTA UNICA",
+"ESCUCHA UNICA"
+],
+"DUAL WATCH": [
+"ESCUTA DUPLA",
+"ESCUCHA DOBLE"
+],
+"TRIPLE WATCH": [
+"ESCUTA TRIPLA",
+"ESCUCHA TRIPLE"
+],
+"MUTE": [
+"MUDO",
+"SILENCIO"
+],
+"LIST": [
+"LISTA",
+"LISTA"
+],
+"ALL CH": [
+"TODOS",
+"TODOS"
+],
+"CARDS": [
+"CARTOES",
+"TARJETAS"
+],
+"AUTO 20%": [
+"AUTO 20%",
+"AUTO 20%"
+],
+"SESSION": [
+"SESSAO",
+"SESION"
+],
+"ALWAYS": [
+"SEMPRE",
+"SIEMPRE"
+],
+"BOT": [
+"INICIO",
+"INICIO"
+],
+"EOT": [
+"FIM",
+"FIN"
+],
+"BOTH": [
+"AMBOS",
+"AMBOS"
+],
+"NAME": [
+"NOME",
+"NOMBRE"
+],
+"NUMBER": [
+"NUMERO",
+"NUMERO"
+],
+"KEYS": [
+"TECLAS",
+"TECLAS"
+],
+"NONE": [
+"NENHUM",
+"NINGUNO"
+],
+"POWER": [
+"ENERGIA",
+"ENERGIA"
+],
+"LAMP": [
+"LANTERNA",
+"LINTERNA"
+],
+"KEY LOCK": [
+"TRAVA TECLAS",
+"BLOQ TECLAS"
+],
+"SQUELCH +": [
+"SILENC +",
+"SQUELCH +"
+],
+"SQUELCH -": [
+"SILENC -",
+"SQUELCH -"
+],
+"REVERSE": [
+"REVERSO",
+"REVERSO"
+],
+"CH TO VFO": [
+"CANAL P/ VFO",
+"CANAL A VFO"
+],
+"TEMP SKIP": [
+"PULO TEMP",
+"SALTO TEMP"
+],
+"ICON": [
+"ICONE",
+"ICONO"
+],
+"PERCENT": [
+"PORCENTO",
+"PORCENTAJE"
+],
+"1 HOUR": [
+"1 HORA",
+"1 HORA"
+],
+"2 HOURS": [
+"2 HORAS",
+"2 HORAS"
+],
+"TIME": [
+"TEMPO",
+"TIEMPO"
+],
+"CARRIER": [
+"PORTADORA",
+"PORTADORA"
+],
+"SEARCH": [
+"BUSCA",
+"BUSCAR"
+],
+"CHANNELS": [
+"CANAIS",
+"CANALES"
+],
+"WIDE": [
+"LARGA",
+"ANCHA"
+],
+"NARROW": [
+"ESTREITA",
+"ESTRECHA"
+],
+"BROADCAST": [
+"RADIODIFUSAO",
+"RADIODIFUSION"
+],
+"HIGH": [
+"ALTA",
+"ALTA"
+],
+"LOW": [
+"BAIXA",
+"BAJA"
+],
+"START": [
+"INICIAR",
+"INICIAR"
+],
+"RX ONLY": [
+"SO RX",
+"SOLO RX"
+],
+"PICK": [
+"ESCOLHA",
+"ELIJA"
+],
+"NO FLASH": [
+"SEM FLASH",
+"SIN FLASH"
+],
+"NO SAVE": [
+"SEM SALVAR",
+"SIN GUARDAR"
+],
+"PRESS MENU": [
+"APERTE MENU",
+"PULSE MENU"
+],
+"NO ZONES": [
+"SEM ZONAS",
+"SIN ZONAS"
+],
+"VFO: NONE": [
+"VFO: NENHUMA",
+"VFO: NINGUNA"
+],
+"ALL": [
+"TODAS",
+"TODAS"
+],
+"NO NAME": [
+"SEM NOME",
+"SIN NOMBRE"
+],
+"ASK": [
+"PERGUNTAR",
+"PREGUNTAR"
+],
+"OPEN": [
+"ABRIR",
+"ABRIR"
+],
+"RESET?": [
+"ZERAR?",
+"REINICIAR?"
+],
+"DELETE?": [
+"APAGAR?",
+"BORRAR?"
+],
+"MENU YES   EXIT NO": [
+"MENU SIM   EXIT NAO",
+"MENU SI   EXIT NO"
+],
+"NO SUCH APP": [
+"APP AUSENTE",
+"APP AUSENTE"
+],
+"NORMAL": [
+"NORMAL",
+"NORMAL"
+],
+"LOCKED": [
+"BLOQUEADO",
+"BLOQUEADO"
+],
+"HAM": [
+"RADIOAMADOR",
+"AFICIONADO"
+],
+"UNLOCKED": [
+"LIVRE",
+"LIBRE"
+],
+"PRESS IT ON THE RADIO": [
+"APERTE NO RADIO",
+"PULSE EN EL RADIO"
+],
+"DELETED": [
+"APAGADO",
+"BORRADO"
+],
+"RESET": [
+"ZERADO",
+"REINICIADO"
+],
+"NOT KEPT": [
+"NAO GUARDADO",
+"NO GUARDADO"
+],
+"DEFAULT": [
+"PADRAO",
+"POR DEFECTO"
+],
+"APP NOT INSTALLED": [
+"APP NAO INSTALADO",
+"APP NO INSTALADA"
+],
+"BATTERY LOW": [
+"BATERIA FRACA",
+"BATERIA BAJA"
+],
+"CHANNEL DELETED": [
+"CANAL APAGADO",
+"CANAL BORRADO"
+],
+"CHANNEL SAVE FAILED": [
+"FALHA AO SALVAR",
+"ERROR AL GUARDAR"
+],
+"CHANNEL SAVED": [
+"CANAL SALVO",
+"CANAL GUARDADO"
+],
+"CHANNEL TO VFO": [
+"CANAL PARA O VFO",
+"CANAL AL VFO"
+],
+"DELETE FAILED": [
+"FALHA AO APAGAR",
+"ERROR AL BORRAR"
+],
+"EMPTY: KEY = 5 MIN": [
+"VAZIO: TECLA = 5 MIN",
+"VACIO: TECLA = 5 MIN"
+],
+"FM RECEIVER FAILED": [
+"FALHA NO RECEPTOR FM",
+"FALLO RECEPTOR FM"
+],
+"KEYS LOCKED": [
+"TECLAS TRAVADAS",
+"TECLAS BLOQUEADAS"
+],
+"LOCKED: HOLD #": [
+"TRAVADO: SEGURE #",
+"BLOQUEO: MANTENGA #"
+],
+"NAME SAVED": [
+"NOME SALVO",
+"NOMBRE GUARDADO"
+],
+"NO SHIFT HERE": [
+"SEM DESVIO AQUI",
+"SIN DUPLEX AQUI"
+],
+"ON FOR 5 MIN MORE": [
+"LIGADO MAIS 5 MIN",
+"ENCENDIDO 5 MIN MAS"
+],
+"PAIR YOUR PHONE NOW": [
+"PAREIE O CELULAR",
+"EMPAREJE EL CELULAR"
+],
+"PHONE PAIRED": [
+"CELULAR PAREADO",
+"CELULAR EMPAREJADO"
+],
+"SAFE START": [
+"PARTIDA SEGURA",
+"INICIO SEGURO"
+],
+"SAVE FAILED": [
+"FALHA AO SALVAR",
+"ERROR AL GUARDAR"
+],
+"SAVED": [
+"SALVO",
+"GUARDADO"
+],
+"SCAN CANCELLED": [
+"VARREDURA CANCELADA",
+"BARRIDO CANCELADO"
+],
+"SCAN NOT HOLDING": [
+"VARREDURA NAO PAROU",
+"BARRIDO NO SE DETUVO"
+],
+"SKIP LIST FULL": [
+"LISTA DE PULO CHEIA",
+"LISTA DE SALTO LLENA"
+],
+"SKIPPED (1 UNDOES)": [
+"PULADO (1 DESFAZ)",
+"SALTADO (1 DESHACE)"
+],
+"SKIPS CLEARED": [
+"PULOS LIMPOS",
+"SALTOS BORRADOS"
+],
+"TX BY VOX": [
+"TX PELO VOX",
+"TX POR VOX"
+],
+"TONE OK": [
+"TOM OK",
+"TONO OK"
+],
+"NO TONE MATCH": [
+"TOM NAO CONFERE",
+"TONO NO COINCIDE"
+],
+"VOX ON": [
+"VOX LIGADO",
+"VOX ENCENDIDO"
+],
+"NO EXT FLASH": [
+"SEM FLASH EXTERNA",
+"SIN FLASH EXTERNA"
+],
+"KEYS UNLOCKED": [
+"TECLAS LIBERADAS",
+"TECLAS LIBERADAS"
+],
+"POWER LOW": [
+"POTENCIA BAIXA",
+"POTENCIA BAJA"
+],
+"POWER HIGH": [
+"POTENCIA ALTA",
+"POTENCIA ALTA"
+],
+"MONITOR ON": [
+"MONITOR LIGADO",
+"MONITOR ENCENDIDO"
+],
+"MONITOR OFF": [
+"MONITOR DESLIGADO",
+"MONITOR APAGADO"
+],
+"VOX OFF": [
+"VOX DESLIGADO",
+"VOX APAGADO"
+],
+"TX BY PTT-A": [
+"TX PELO PTT-A",
+"TX POR PTT-A"
+],
+"TX BY PTT-B": [
+"TX PELO PTT-B",
+"TX POR PTT-B"
+],
+"TX BY PTT-A+B": [
+"TX PELO PTT-A+B",
+"TX POR PTT-A+B"
+],
+"MODE OFF: SCANNING": [
+"MODO PARADO: VARRENDO",
+"MODO PARADO: BARRIDO"
+],
+"MODE OFF: FM RADIO": [
+"MODO PARADO: RADIO FM",
+"MODO PARADO: RADIO FM"
+],
+"MODE APP NOT THERE": [
+"APP DO MODO AUSENTE",
+"APP DEL MODO AUSENTE"
+],
+"MODE DID NOT START": [
+"MODO NAO INICIOU",
+"EL MODO NO INICIO"
+],
+"TX TIME OUT": [
+"TEMPO DE TX ESGOTADO",
+"TIEMPO DE TX AGOTADO"
+],
+"APP IS DAMAGED": [
+"APP DANIFICADO",
+"APP DA.ADA"
+],
+"STORAGE": [
+"ARMAZENAGEM",
+"ALMACENAMIENTO"
+],
+"RUNNING": [
+"EM EXECUCAO",
+"EN EJECUCION"
+],
+"VERSION": [
+"VERSAO",
+"VERSION"
+],
+"UPTIME": [
+"LIGADO",
+"ENCENDIDO"
+],
+"LOCK": [
+"TRAVA",
+"TRABA"
+],
+"STARTED": [
+"INICIO",
+"INICIO"
+],
+"EXIT: BACK": [
+"EXIT: VOLTAR",
+"EXIT: VOLVER"
+],
+"MISSING": [
+"AUSENTE",
+"AUSENTE"
+],
+"NOT FOUND": [
+"NAO ACHADA",
+"NO HALLADA"
+],
+"AFTER RESTART": [
+"APOS REINICIO",
+"TRAS REINICIO"
+],
+"EXIT    LEAVE": [
+"EXIT    SAIR",
+"EXIT    SALIR"
+],
+"LANGUAGE": [
+"IDIOMA",
+"IDIOMA"
+],
+"CPU": [
+"CPU",
+"CPU"
+],
+"WAIT": [
+"ESPERA",
+"ESPERA"
+],
+"CYCLE": [
+"CICLO",
+"CICLO"
+],
+"RADIO": [
+"RADIO",
+"RADIO"
+],
+"IN TX": [
+"EM TX",
+"EN TX"
+],
+"RECEIVING": [
+"RECEBENDO",
+"RECIBIENDO"
+],
+"LISTENING": [
+"ESCUTANDO",
+"ESCUCHANDO"
+],
+"WATCH": [
+"VIGIA",
+"VIGIA"
+],
+"CONNECTED": [
+"CONECTADO",
+"CONECTADO"
+],
+"READY": [
+"PRONTO",
+"LISTO"
+],
+"VARIABLES": [
+"VARIAVEIS",
+"VARIABLES"
+],
+"BUFFERS": [
+"BUFFERS",
+"BUFFERS"
+],
+"STACK": [
+"PILHA",
+"PILA"
+],
+"CORE": [
+"NUCLEO",
+"NUCLEO"
+],
+"FREE": [
+"LIVRE",
+"LIBRE"
+],
+"EXTERNAL": [
+"EXTERNA",
+"EXTERNA"
+],
+"NO APPS": [
+"SEM APPS",
+"SIN APPS"
+],
+"= PAGE  MENU OPENS": [
+"= PAGINA MENU ABRE",
+"= PAGINA MENU ABRE"
+],
+"= PAGE  EXIT BACK": [
+"= PAGINA EXIT VOLTA",
+"= PAGINA EXIT VUELVE"
+],
+"UP/DN   PAGE OR\\n        AN APP\\n=       NEXT PAGE\\nMENU    OPENS THE APP\\nEXIT    LEAVE": [
+"UP/DN   PAGINA OU\\n        UM APP\\n=       OUTRA PAGINA\\nMENU    ABRE O APP\\nEXIT    SAIR",
+"UP/DN   PAGINA O\\n        UNA APP\\n=       OTRA PAGINA\\nMENU    ABRE LA APP\\nEXIT    SALIR"
+],
+" IN USE": [
+" USADOS",
+" EN USO"
+],
+"MARINE": [
+"MARITIMO",
+"MARITIMO"
+],
+"SPECTRUM": [
+"ESPECTRO",
+"ESPECTRO"
+],
+"ENH SPECTRUM": [
+"ESPECTRO+",
+"ESPECTRO+"
+],
+"WATERFALL": [
+"CASCATA",
+"CASCADA"
+],
+"FREQ LIST": [
+"LISTA FREQ",
+"LISTA FREC"
+],
+"SIGNAL METER": [
+"MEDIDOR",
+"MEDIDOR"
+],
+"ANTENNA": [
+"ANTENA",
+"ANTENA"
+],
+"TIMER": [
+"CRONOMETRO",
+"CRONOMETRO"
+],
+"HAM REF": [
+"REF RADIOAM",
+"GUIA RADIO"
+],
+"LEVEL": [
+"NIVEL",
+"NIVEL"
+],
+"BLE SCAN": [
+"BUSCA BLE",
+"BUSCA BLE"
+],
+"BT INFO": [
+"INFO BT",
+"INFO BT"
+],
+"NEAR RPTRS": [
+"REPETIDORAS",
+"REPETIDORAS"
+],
+"CALC": [
+"CALCULADORA",
+"CALCULADORA"
+],
+"METRONOME": [
+"METRONOMO",
+"METRONOMO"
+],
+"ZONES": [
+"ZONAS",
+"ZONAS"
+],
+"FREQ COPY": [
+"COPIA FREQ",
+"COPIA FREC"
+],
+"FLASHMAP": [
+"MAPA FLASH",
+"MAPA FLASH"
+],
+"FLASH MAP": [
+"MAPA FLASH",
+"MAPA FLASH"
+],
+"TONECALL": [
+"TOM CHAMADA",
+"TONO LLAMADA"
+],
+"RADIO ID": [
+"ID DO RADIO",
+"ID DE RADIO"
+],
+"GLASS": [
+"PANORAMA",
+"PANORAMA"
+],
+"SIDE A ZONE": [
+"ZONA LADO A",
+"ZONA LADO A"
+],
+"SIDE B ZONE": [
+"ZONA LADO B",
+"ZONA LADO B"
+],
+"APRS MESSAGE": [
+"APRS MENSAGEM",
+"APRS MENSAJE"
+],
+"APRS SET": [
+"APRS AJUSTES",
+"APRS AJUSTES"
+],
+"BLE DEVICE": [
+"APARELHO BLE",
+"EQUIPO BLE"
+],
+"LAST": [
+"ULTIMA",
+"ULTIMA"
+],
+"STILL": [
+"PARADO",
+"DETENIDO"
+],
+"TUNE": [
+"SINTONIA",
+"SINTONIA"
+],
+"SETTINGS": [
+"AJUSTES",
+"AJUSTES"
+],
+"SETTINGS A": [
+"AJUSTES A",
+"AJUSTES A"
+],
+"SETTINGS B": [
+"AJUSTES B",
+"AJUSTES B"
+],
+"MORE": [
+"MAIS",
+"MAS"
+],
+"UTILITIES": [
+"UTILIDADES",
+"UTILIDADES"
+],
+"LISTEN": [
+"ESCUTA",
+"ESCUCHA"
+],
+"SCREEN+AUDIO": [
+"TELA E SOM",
+"PANTALLA+SON"
+],
+"TONES": [
+"TONS",
+"TONOS"
+],
+"SCREEN": [
+"TELA",
+"PANTALLA"
+],
+"SOUND": [
+"SOM",
+"SONIDO"
+],
+"ADVANCED": [
+"AVANCADO",
+"AVANZADO"
+],
+"BUTTONS": [
+"BOTOES",
+"BOTONES"
+],
+"C = ACTIVE": [
+"C = ATIVO",
+"C = ACTIVO"
+],
+"SWAP C": [
+"TROCA C",
+"CAMBIA C"
+],
+"TOOLS": [
+"FERRAMENTAS",
+"HERRAMIENTAS"
+],
+"SCN": [
+"VAR",
+"BAR"
+],
+"LSN": [
+"ESC",
+"ESC"
+],
+"TLS": [
+"FER",
+"HER"
+],
+"SYS": [
+"SIS",
+"SIS"
+],
+"DARK": [
+"ESCURO",
+"OSCURO"
+],
+"DAY": [
+"DIA",
+"DIA"
+],
+"NIGHT": [
+"NOITE",
+"NOCHE"
+],
+"PHOSPHOR": [
+"FOSFORO",
+"FOSFORO"
+],
+"AMBER": [
+"AMBAR",
+"AMBAR"
+],
+"ICE": [
+"GELO",
+"HIELO"
+],
+"XENON": [
+"XENONIO",
+"XENON"
+],
+"SODIUM": [
+"SODIO",
+"SODIO"
+],
+"ULTRAVIOLET": [
+"ULTRAVIOLETA",
+"ULTRAVIOLETA"
+],
+"CUSTOM": [
+"PROPRIO",
+"PROPIO"
+],
+"MAIN": [
+"PRINCIPAL",
+"PRINCIPAL"
+],
+"HELP": [
+"AJUDA",
+"AYUDA"
+],
+"FROM THE MAIN SCREEN:": [
+"DA TELA PRINCIPAL:",
+"DESDE LA PANTALLA:"
+],
+"YOUR KEYS:": [
+"SUAS TECLAS:",
+"SUS TECLAS:"
+],
+"ARROWS MORE EXIT BACK": [
+"SETAS MAIS EXIT VOLTA",
+"FLECHAS MAS EXIT SALE"
+],
+"HOLD =  ": [
+"SEGURE =  ",
+"MANTENGA =  "
+],
+"HOLD A/B  ": [
+"SEGURE A/B  ",
+"MANTENGA A/B  "
+],
+"HOLD V/M  ": [
+"SEGURE V/M  ",
+"MANTENGA V/M  "
+],
+"HOLD MENU  ": [
+"SEGURE MENU  ",
+"MANTENGA MENU  "
+],
+"Low": [
+"Baixa",
+"Baja"
+],
+"High": [
+"Alta",
+"Alta"
+],
+"On": [
+"Ligado",
+"Encendido"
+],
+"Off": [
+"Desligado",
+"Apagado"
+],
+"Swapped": [
+"Trocado",
+"Invertido"
+],
+"Power": [
+"Pot.ncia",
+"Potencia"
+],
+"Dual watch": [
+"Escuta dupla",
+"Escucha doble"
+],
+"Step": [
+"Passo",
+"Paso"
+],
+"Hold": [
+"Segure",
+"Mantenga"
+],
+"MENU  0-9 Freq  = Scan": [
+"MENU  0-9 Freq  = Varre",
+"MENU  0-9 Frec  = Barre"
+],
+"MENU  0-9 No.  = Scan": [
+"MENU  0-9 N.  = Varre",
+"MENU  0-9 N.  = Barre"
+],
+"MENU Ok  EXIT Clear": [
+"MENU Ok  EXIT Apaga",
+"MENU Ok  EXIT Borra"
+],
+"# Hold to unlock": [
+"# Segure p/ destravar",
+"# Mantenga: destraba"
+],
+"PTT Release to stop": [
+"PTT Solte para parar",
+"PTT Suelte para parar"
+],
+"PTT Release the key": [
+"PTT Solte o bot.o",
+"PTT Suelte el bot.n"
+],
+"\\200\\201 Change  MENU Save": [
+".. Muda  MENU Grava",
+".. Cambia  MENU Graba"
+],
+"SCANNING": [
+"VARRENDO",
+"BARRIENDO"
+],
+"NO TX": [
+"SEM TX",
+"SIN TX"
+],
+"HITS ": [
+"ACHADOS ",
+"HALLAZGOS "
+],
+"NOTHING YET": [
+"NADA AINDA",
+"NADA AUN"
+],
+"TONE 1750 Hz": [
+"TOM 1750 Hz",
+"TONO 1750 Hz"
+],
+"TRANSMITTING": [
+"TRANSMITINDO",
+"TRANSMITIENDO"
+],
+"off": [
+"desligado",
+"apagado"
+],
+"of": [
+"de",
+"de"
+],
+"paused": [
+"pausado",
+"en pausa"
+],
+"WILL NOT TRANSMIT": [
+"N.O TRANSMITE",
+"NO TRANSMITE"
+],
+"NO TX: OUT OF BAND": [
+"SEM TX: FORA DA FAIXA",
+"SIN TX: FUERA BANDA"
+],
+"NO TX ON THIS FREQ": [
+"SEM TX NESTA FREQ",
+"SIN TX EN ESTA FREC"
+],
+"NO TX: LOCKED": [
+"SEM TX: TRAVADO",
+"SIN TX: BLOQUEADO"
+],
+"RX ONLY CHANNEL": [
+"CANAL SO RECEPCAO",
+"CANAL SOLO RX"
+],
+"NO TX IN AM/USB": [
+"SEM TX EM AM/USB",
+"SIN TX EN AM/USB"
+],
+"NO TX: NO CALIB": [
+"SEM TX: SEM CALIB",
+"SIN TX: SIN CALIB"
+],
+"NO TX: CALIBRATION 0": [
+"SEM TX: CALIBRACAO 0",
+"SIN TX: CALIBRACION 0"
+],
+"NO TX IN FM RADIO": [
+"SEM TX NO RADIO FM",
+"SIN TX EN RADIO FM"
+],
+"NO VOICE TX IN CW": [
+"SEM TX DE VOZ EM CW",
+"SIN TX DE VOZ EN CW"
+],
+"NO TX IN THIS BUILD": [
+"SEM TX NESTA VERSAO",
+"VERSION SOLO RX"
+],
+"NO TX: UPDATING": [
+"SEM TX: ATUALIZANDO",
+"SIN TX: ACTUALIZANDO"
+],
+"NO TX: BUSY": [
+"SEM TX: OCUPADO",
+"SIN TX: OCUPADO"
+],
+"NO TX: BATTERY LOW": [
+"SEM TX: BATERIA FRACA",
+"SIN TX: BATERIA BAJA"
+],
+"BAND: VFO ONLY": [
+"BANDA: SO NO VFO",
+"BANDA: SOLO EN VFO"
+],
+"CW ID SAVED": [
+"CW ID SALVO",
+"CW ID GUARDADO"
+],
+"CW ID OFF": [
+"CW ID DESLIGADO",
+"CW ID APAGADO"
+],
+"C EMPTY: C = ACTIVE": [
+"C VAZIO: C = ATIVO",
+"C VACIO: C = ACTIVO"
+],
+"SWAPPED WITH C": [
+"TROCOU COM C",
+"CAMBIADO CON C"
+],
+"10 LETTERS AT MOST": [
+"10 LETRAS NO MAXIMO",
+"10 LETRAS COMO MAXIMO"
+],
+"INVALID CALLSIGN": [
+"INDICATIVO INVALIDO",
+"INDICATIVO INVALIDO"
+],
+"DW PAUSED: ": [
+"DW PAUSADO: ",
+"DW PAUSA: "
+],
+"OPENING...": [
+"ABRINDO...",
+"ABRIENDO..."
+],
+"ANY KEY: BACK": [
+"OUTRA TECLA: VOLTA",
+"OTRA TECLA: VUELVE"
+],
+"USE AT START?": [
+"USAR AO LIGAR?",
+"USAR AL INICIO?"
+],
+": SIGNAL": [
+": SINAL",
+": SE.AL"
+],
+" USED": [
+" USADO",
+" USADO"
+],
+" NEW": [
+" NOVO",
+" NUEVO"
+],
+" SURE?": [
+" CERTO?",
+" LISTO?"
+],
+"TONE SCAN ": [
+"BUSCA TOM ",
+"BUSCA TONO "
+],
+"STEP ": [
+"PASSO ",
+"PASO "
+],
+"SQUELCH ": [
+"SILENCIADOR ",
+"SQUELCH "
+],
+"FULL 0.0V": [
+"CHEIA 0.0V",
+"LLENA 0.0V"
+],
+"OPERATE ONLY": [
+"OPERE SO DENTRO",
+"OPERE SOLO DENTRO"
+],
+"WITHIN YOUR LICENCE": [
+"DA SUA LICENCA",
+"DE SU LICENCIA"
+]
+}
+}

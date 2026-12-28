@@ -132,8 +132,9 @@ jobs:
           for k in 0 1 2 3; do node tests/apps_test.mjs --part $k/4 > build/apps-$k.txt 2>&1 & jobs="$jobs $!"; done
           bad=0; for j in $jobs; do wait $j || bad=1; done
           cat build/apps-?.txt
-          node tests/apps_test.mjs --fork sq3a || bad=1
-          node tests/apps_test.mjs --fork bandit || bad=1
+          jobs=; for f in sq3a bandit hacked ditos simple; do node tests/apps_test.mjs --fork $f > build/fork-$f.txt 2>&1 & jobs="$jobs $!"; done
+          for j in $jobs; do wait $j || bad=1; done
+          cat build/fork-*.txt
           node tests/web_test.mjs || bad=1
           node tests/air_test.mjs || bad=1
           node tests/display_test.mjs || bad=1

@@ -154,22 +154,27 @@ export class Emulator {
   openApp(name) {
     const MENU = 5, DOWN = 7, digit = [16, 9, 10, 11, 13, 14, 15, 17, 18, 19];
     const rows = () => (this.ask('!screen') || []).map(l => /^\w\w\|(.*)\|$/.exec(l)?.[1].trim() || '');
+    const menu = () => {                        // DitOS has a quick menu before it, where 6 is ALL SETTINGS
+      this.press(MENU);
+      if (this.pack.menu === 'ditos') { this.pass(500); this.press(digit[6]); this.pass(1500); }
+    };
     const go = number => {                      // the menu from its start, at that item
       if (!this.home()) return;
-      this.press(MENU);
+      menu();
       for (const c of number) this.press(digit[+c]);
       this.pass(1500);
     };
     if (!this.home()) return false;
-    this.press(MENU);
-    if (rows()[1] === 'MENU') return this.openRow(name, rows, digit);
+    menu();
+    if (this.pack.menu === 'hacked') return this.openRow(name, rows, digit, [[0, 6], [0, 5]], 1, 7);
+    if (rows()[1] === 'MENU') return this.openRow(name, rows, digit, [[4], [7]], 2, 5);
     // APPS and BLUETOOTH are the fourth and the fifth part, whatever they are called in the display's language
     const parts = rows().map(l => / (\d+)-(\d+)$/.exec(l)).filter(Boolean).slice(3, 5);
     if (!parts.length) return this.openIn(name, rows, digit);
     for (const [, from, to] of parts) {
       go(from);
       for (let n = +from; n <= +to; n += 6) {
-        const at = rows().map(l => /^(\d+) (.+)$/.exec(l)).find(m => m && m[2].trim() === name)?.[1];
+        const at = rows().map(l => /^(\d+)\s*(\D.*)$/.exec(l)).find(m => m && m[2].trim() === name)?.[1];
         if (at) {
           go(at);
           this.press(MENU);
@@ -182,22 +187,29 @@ export class Emulator {
     return false;
   }
 
-  // The same in Bandit: part 4 of its menu, UTILITIES, and part 7, BLUETOOTH, each a list with five rows on the display
-  openRow(name, rows, digit) {
-    for (const part of [4, 7]) {
+  // What an app is called in the menu: its name, or one of the firmware's own translations of it
+  called(name) { return [name, ...[this.pack.names?.[name] ?? []].flat()].map(n => n.replace(/[^\w .]/g, '\\$&')).join('|'); }
+
+  // The same in Bandit (part 4 of its menu, UTILITIES, and part 7, BLUETOOTH) and in Hacked Edition (0 and then 6, APPS, or 5):
+  // each a list, with that many rows on the display from that one on
+  openRow(name, rows, digit, parts, top, many) {
+    const as = new RegExp(`^(?:\\d+ )?(?:${this.called(name)})(?:\\s+[A-Z]{3}|\\s*V\\d+\\.\\d+>?|\\s*>)?$`);
+    for (const part of parts) {
       if (!this.home()) return false;
       this.press(5);
       this.pass(500);
-      this.press(digit[part]);
-      this.pass(1200);
-      let top = null;
+      for (const c of part) {
+        this.press(digit[c]);
+        this.pass(1200);
+      }
+      let start = null;
       for (let at = 0; at < 70; at++) {         // at: the row that is chosen
-        const now = rows().slice(2, 7).map(l => l.replace(/^\d+ /, '').replace(/\s*V\d+\.\d+>?$|\s*>$/, '').trim());
-        top ??= now[0];
-        if (at > 5 && now[0] === top) break;    // from the start again
-        const k = now.indexOf(name);
+        const now = rows().slice(top, top + many);
+        start ??= now[0];
+        if (at > many && now[0] === start) break;    // from the start again
+        const k = now.findIndex(l => as.test(l));
         if (k >= 0) {
-          for (let to = Math.max(0, at - 4) + k; at < to; at++) this.press(7);
+          for (let to = Math.max(0, at - many + 1) + k; at < to; at++) this.press(7);
           this.press(5);
           return true;
         }
@@ -210,7 +222,7 @@ export class Emulator {
 
   // The same in SQ3A Edition: APPS is part 1 of its menu and BLUETOOTH part 8, and in Polish the apps have names of its own
   openIn(name, rows, digit) {
-    const as = new RegExp(`^(\\d+) (?:${[name, ...[this.pack.names?.[name]].filter(Boolean)].map(n => n.replace(/[^\w .]/g, '\\$&')).join('|')})$`);
+    const as = new RegExp(`^(\\d+) (?:${this.called(name)})$`);
     for (const part of [1, 8]) {
       if (!this.home()) return false;
       for (const c of [5, digit[part]]) this.press(c);

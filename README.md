@@ -24,7 +24,7 @@ without a server (tested by `node tests/bundle_test.cjs`).
 | space, held | PTT-A |
 | F | the clean shot: only the radio and the caption |
 
-## Three firmwares
+## Six firmwares
 
 `Firmware` on the page switches between them:
 
@@ -32,7 +32,10 @@ without a server (tested by `node tests/bundle_test.cjs`).
 | --- | --- | --- |
 | Open UV-5R Mini | v1.0.28 | <https://github.com/MegaTheLEGEND/Open-UV5R-Mini> |
 | [SQ3A Edition](https://uv5r.sq3a.pl/), a fork by Artur SQ3A with Multiwatch and Polish menus | v2.1.5 | <https://github.com/kosonowski/Open-UV5R-Mini-SQ3A> |
-| Bandit, a fork by Christopher Van Hoose with its own screens and menus | 1.18 | <https://github.com/cvhviz/Open-UV5R-Mini> |
+| Bandit, a fork by Christopher Van Hoose with its own screens and menus | 1.23 | <https://github.com/cvhviz/Open-UV5R-Mini> |
+| [Hacked Edition](https://mini.moretes.com/en/), a fork by PU2TQF for amateur radio in Brazil, with its own screens and menus | 0.6.1 | <https://github.com/fernandofatech/uv5r-mini-hacked> |
+| DitOS, a fork by Tyler Robinson with a quick menu, Smart Scan and Spectrum Scan, partly in Rust | 2026-12-24 | <https://github.com/tylr-r/DitOS> |
+| Chicago simple, the fork `simple` by Chicago Offline: large channel names and a short menu for a radio lent out | 2026-12-22 | <https://github.com/Chicago-Offline/Open-UV5R-Mini> |
 
 - Each has its own memory: settings, channels and apps of one do not show in the other.
 - SQ3A Edition has English and Polish. The language is in the radio's menu: SYSTEM, LANGUAGE.
@@ -46,9 +49,12 @@ without a server (tested by `node tests/bundle_test.cjs`).
 - In Bandit, WEATHER, HEARD, ZONES (BANKS), THEME, SDR and CHANNELS are part of the firmware. MORSE, PHARE and BITCHAT are not
   offered, because its author switched off what they need. EXIT does not reach an app while it transmits, so RICKROLL is
   stopped with MENU: that is the firmware's doing too. It has English only.
-- DMR 1.2 and P25 1.5 are kept for the two forks. The later ones are made for the fast clock (160 MHz while an app decodes)
+- Hacked Edition is in Portuguese as it comes, and has English and Spanish: MENU, 0, 9, 7. It transmits on amateur bands only.
+- DitOS comes without the FM radio, as its author builds it. ALL SETTINGS, 6 in its quick menu, is the whole menu.
+- The short menu of Chicago simple has to be switched on: its item SIMPLE MENU shows when `=` is held at power-on.
+- DMR 1.2 and P25 1.5 are kept for the forks. The later ones are made for the fast clock (160 MHz while an app decodes)
   that Open UV-5R Mini has from v1.0.28 on: without it DMR 2.0 does not open and P25 2.1 loses half of the voice. YSF,
-  D-STAR, DPMR, M17 and P25-P2 open in all three, but there is no test signal for them here, so what they decode was not tried.
+  D-STAR, DPMR, M17 and P25-P2 open in all of them, but there is no test signal for them here, so what they decode was not tried.
 - The daily check for a new release looks only at Open UV-5R Mini.
 
 ## Stages
@@ -90,7 +96,7 @@ without a server (tested by `node tests/bundle_test.cjs`).
 | `.github/workflows/firmware.yml` | looks for a new firmware release once a day, builds and tests it, and proposes it as a pull request |
 | `web/sources.js` | apps from an address: a GitHub repository, a folder or file of one, a `.bin`, a page with links to them; and newer versions there |
 | `web/make/` | what an app's source is built with in the browser: the builder and the headers of Open UV-5R Mini, copied by `tools/builder.mjs`. The compiler (20 MB) is loaded from that project's page when it is first needed |
-| `web/sq3a/`, `web/bandit/` | the other firmwares, SQ3A Edition and Bandit: the image, its mini apps and the headers to build more. `tools/fork.py` builds them |
+| `web/sq3a/`, `web/bandit/`, `web/hacked/`, `web/ditos/`, `web/simple/` | the other firmwares: the image, its mini apps and the headers to build more. `tools/fork.py` builds them |
 | `web/fw/` | the firmware, English; in `web/fw/cs/` and so on with its display in another language. `tools/firmware.py` builds them all |
 | `web/guide.js` | the guide that opens on the first visit |
 | `web/icon.svg`, `icon.png`, `card.png` | the page's icon, and the picture for a link on Facebook and elsewhere. `node tools/pictures.cjs` makes the last two |
@@ -120,8 +126,8 @@ firmware, and `make apps` the mini apps: they need checkouts of Open UV-5R Mini 
 | `node tests/look_test.cjs` | the colours of the radio, half the size, the dark ground, the panel in one and two columns (needs Playwright) |
 | `node tests/guide_test.cjs` | the guide for a first visit, on a desk and a phone (needs Playwright) |
 | `node tests/sources_test.cjs` | apps from an address: built, updated, what can't be read (GitHub is played, the compiler is real; needs Playwright) |
-| `node tests/apps_test.mjs --fork sq3a`, `--fork bandit` | every app of that firmware, opened and left |
-| `node tests/fork_test.cjs` | the switch to SQ3A Edition and back, its own memory, its Polish menu, an app built for it from source; Bandit, with an app opened, one built, and its memory (needs Playwright) |
+| `node tests/apps_test.mjs --fork sq3a`, `bandit`, `hacked`, `ditos`, `simple` | every app of that firmware, opened and left |
+| `node tests/fork_test.cjs` | the switch to SQ3A Edition and back, its own memory, its Polish menu, an app built for it from source; Bandit, with an app opened, one built, and its memory; the others (needs Playwright) |
 | `node tests/lang_test.cjs` | the languages: complete, chosen by the browser, nothing wider than the panel (needs Playwright) |
 | `node tests/video_test.cjs` | recording in Chromium: the four formats, played back: picture and sound (needs Playwright) |
 | `node tests/page_test.cjs` | the page in Chromium (needs Playwright) |
