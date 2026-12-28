@@ -8,6 +8,7 @@
 ISA       ?= ../pi32v2-isa
 APPS      ?= ../UV-5R-Mini-Apps
 KIND      ?= sq3a
+RUSTC     ?= rustc
 FORK      ?= ../$(KIND)
 OPEN      ?= ../Open-UV5R-Mini
 TOOLCHAIN ?= ../pi32v2-llvm/bin
@@ -29,7 +30,7 @@ apps:
 	node tools/apps.mjs --apps $(APPS) --open $(OPEN) --llvm $(TOOLCHAIN)/..
 
 fork:
-	python3 tools/fork.py --kind $(KIND) --fork $(FORK) --open $(OPEN) --apps $(APPS) --llvm $(TOOLCHAIN)/..
+	python3 tools/fork.py --kind $(KIND) --fork $(FORK) --open $(OPEN) --apps $(APPS) --llvm $(TOOLCHAIN)/.. --rustc $(RUSTC)
 
 check:
 	python3 tools/gen_isa.py --isa $(ISA) --check

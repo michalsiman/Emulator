@@ -43,7 +43,7 @@ USER_APP("FORK TEST", enter, key, tick, leave, "TEST");
   p.on('pageerror', e => errors.push(e.message));
   const started = () => p.waitForFunction(() => window.emulator && window.emulator.ms > 3500 && !document.getElementById('which').disabled, null, { timeout: 30000 });
   const screen = () => p.evaluate(() => (window.emulator.ask('!screen') || []).join('\n'));
-  const NAME = { open: /^Firmware v1/, sq3a: /^SQ3A Edition v2/, bandit: /^Bandit 1/, hacked: /^Hacked Edition 0/, ditos: /^DitOS 20/, simple: /^Chicago simple 20/ };
+  const NAME = { open: /^Firmware v1/, sq3a: /^SQ3A Edition v\d/, bandit: /^Bandit \d/, hacked: /^Hacked Edition \d/, ditos: /^DitOS 20/, simple: /^Chicago simple 20/ };
   const to = async kind => { await p.selectOption('#which', kind); await p.waitForFunction(r => new RegExp(r).test(document.getElementById('fw').textContent) && !document.getElementById('which').disabled, NAME[kind].source, { timeout: 30000 }); };
   const type = s => p.evaluate(s => { for (const c of s) window.emulator.press([16, 9, 10, 11, 13, 14, 15, 17, 18, 19][+c]); window.emulator.pass(1500); }, s);
   const add = async address => {
@@ -56,7 +56,7 @@ USER_APP("FORK TEST", enter, key, tick, leave, "TEST");
   await started();
   await type('145650');
   await to('sq3a');
-  check('SQ3A Edition runs: ' + await p.textContent('#fw'), /^SQ3A Edition v2\./.test(await p.textContent('#fw')) && /kosonowski\/Open-UV5R-Mini-SQ3A\/commit/.test(await p.getAttribute('#fw', 'href')));
+  check('SQ3A Edition runs: ' + await p.textContent('#fw'), /^SQ3A Edition v\d/.test(await p.textContent('#fw')) && /kosonowski\/Open-UV5R-Mini-SQ3A\/commit/.test(await p.getAttribute('#fw', 'href')));
   check('its language is in its own menu', !(await p.isVisible('#lcdline')));
   check('it does not have what the other one was set to', !/1 4 5 \. 6 5/.test(await screen()) && await p.locator('#applist .in').count() === 0);
   await type('145350');

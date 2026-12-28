@@ -55,7 +55,8 @@ without a server (tested by `node tests/bundle_test.cjs`).
 - DMR 1.2 and P25 1.5 are kept for the forks. The later ones are made for the fast clock (160 MHz while an app decodes)
   that Open UV-5R Mini has from v1.0.28 on: without it DMR 2.0 does not open and P25 2.1 loses half of the voice. YSF,
   D-STAR, DPMR, M17 and P25-P2 open in all of them, but there is no test signal for them here, so what they decode was not tried.
-- The daily check for a new release looks only at Open UV-5R Mini.
+- A daily check looks for newer versions of the forks too (`.github/workflows/forks.yml`): it builds and tests them and
+  opens a pull request for each. Of SQ3A Edition it sees only what is on GitHub.
 
 ## Stages
 
@@ -96,6 +97,7 @@ without a server (tested by `node tests/bundle_test.cjs`).
 | `.github/workflows/firmware.yml` | looks for a new firmware release once a day, builds and tests it, and proposes it as a pull request |
 | `web/sources.js` | apps from an address: a GitHub repository, a folder or file of one, a `.bin`, a page with links to them; and newer versions there |
 | `web/make/` | what an app's source is built with in the browser: the builder and the headers of Open UV-5R Mini, copied by `tools/builder.mjs`. The compiler (20 MB) is loaded from that project's page when it is first needed |
+| `.github/workflows/forks.yml` | the same for the forks; `tools/forks.py` has the list of them and says what is newer |
 | `web/sq3a/`, `web/bandit/`, `web/hacked/`, `web/ditos/`, `web/simple/` | the other firmwares: the image, its mini apps and the headers to build more. `tools/fork.py` builds them |
 | `web/fw/` | the firmware, English; in `web/fw/cs/` and so on with its display in another language. `tools/firmware.py` builds them all |
 | `web/guide.js` | the guide that opens on the first visit |

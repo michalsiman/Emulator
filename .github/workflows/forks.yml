@@ -1,0 +1,211 @@
+# The same as firmware.yml, for the forks of Open UV-5R Mini that the page has (tools/forks.py): looks once a day for a newer
+# version of each, builds it with the mini apps that are here, tests it, and opens a pull request for each one. Nothing goes
+# to main, or to the page, before a person merges that. If the licence changed, or the build or a test fails, an issue says so.
+# The build runs other people's code, so it cannot write here: only the last job can, and it runs nothing of theirs.
+name: New fork versions
+
+on:
+  schedule:
+    - cron: '51 4 * * *'
+  workflow_dispatch:
+    inputs:
+      kind:
+        description: 'Only this one: sq3a, bandit, hacked, ditos or simple (empty: all)'
+        default: ''
+  push:                                         # a change of this or of its tools: the versions that are here are built again, without a proposal
+    branches-ignore: [main]
+    paths: ['.github/workflows/forks.yml', 'tools/fork.py', 'tools/forks.py', 'tools/apps.mjs', 'tools/builder.mjs', 'tools/pack.py']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: new-forks
+
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: read
+    outputs:
+      list: ${{ steps.look.outputs.list }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: look
+        env:
+          KIND: ${{ inputs.kind }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          case "$KIND" in ''|sq3a|bandit|hacked|ditos|simple) ;; *) echo "no such firmware: $KIND"; exit 1;; esac
+          what=newest; [ "$GITHUB_EVENT_NAME" = push ] && what=here
+          python3 tools/forks.py $what $KIND > list.json
+          if [ "$GITHUB_EVENT_NAME" = schedule ]; then       # each version is tried once; "Run workflow" tries it again
+            gh api -X GET "repos/$GITHUB_REPOSITORY/issues" -f state=all -f per_page=100 --jq '.[].title' > titles.txt
+            python3 - <<'PY'
+          import json
+          titles = open('titles.txt').read()
+          print(json.dumps([f for f in json.load(open('list.json')) if '%s %s:' % (f['title'], f['label']) not in titles]), file=open('new.json', 'w'))
+          PY
+            mv new.json list.json
+          fi
+          cat list.json
+          echo "list=$(cat list.json)" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: look
+    if: needs.look.outputs.list != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        fork: ${{ fromJSON(needs.look.outputs.list) }}
+    env:
+      KIND: ${{ matrix.fork.kind }}
+      REPO: ${{ matrix.fork.repo }}
+      REF: ${{ matrix.fork.ref }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: emulator
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: The sources, at the versions that are here
+        run: |
+          value() { python3 -c "import json, sys; print(json.load(open('emulator/web/' + sys.argv[1]))[sys.argv[2]])" "$1" "$2"; }
+          git clone -q https://github.com/MegaTheLEGEND/Open-UV5R-Mini
+          git -C Open-UV5R-Mini checkout -q "$(value fw/firmware.json commit)"
+          git clone -q "https://github.com/$REPO" fork
+          git -C fork checkout -q "$REF"
+          git clone -q --filter=blob:none https://github.com/michalsiman/UV-5R-Mini-Apps
+          git clone -q --filter=blob:none https://github.com/MegaTheLEGEND/UV-5R-Mini-Apps apps-original
+          git -C UV-5R-Mini-Apps checkout -q "$(value apps/from.json michalsiman/uv-5r-mini-apps)"
+          git -C apps-original checkout -q "$(value apps/from.json megathelegend/uv-5r-mini-apps)"
+
+      - name: The licence is still that of Open UV-5R Mini
+        run: diff fork/LICENSE.md Open-UV5R-Mini/LICENSE.md
+
+      - name: The compilers and JieLi's libraries
+        run: |
+          of() { sed -n "s/^  $1: *//p" Open-UV5R-Mini/.github/workflows/release.yml | head -1; }
+          LLVM=$(of LLVM_TAG) SDK=$(of JIELI_SDK_COMMIT)
+          curl -sSfL -o llvm.tar.xz "https://github.com/jvitkauskas/pi32v2-llvm/releases/download/$LLVM/pi32v2-llvm-${LLVM#pi32v2-}-linux-x64.tar.xz"
+          echo "$(of LLVM_SHA256)  llvm.tar.xz" | sha256sum -c -
+          mkdir pi32v2-llvm && tar xJf llvm.tar.xz -C pi32v2-llvm --strip-components=1
+          if [ "$KIND" = ditos ]; then
+            curl -sSfL -o rust.tar.xz https://github.com/jvitkauskas/pi32v2-rust/releases/download/pi32v2-1.100.0-1/pi32v2-rust-1.100.0-1-linux-x64.tar.xz
+            echo "efc89e3cd13b38a22d6698b3d965c0a754bda31c0299afc9b4d73f0a73595690  rust.tar.xz" | sha256sum -c -
+            mkdir pi32v2-rust && tar xJf rust.tar.xz -C pi32v2-rust --strip-components=1
+          fi
+          git init -q jieli && cd jieli
+          git remote add origin https://github.com/Jieli-Tech/fw-AC63_BT_SDK.git
+          git sparse-checkout set cpu/br23/liba
+          git fetch -q --depth 1 origin "$SDK"
+          git checkout -q FETCH_HEAD
+          cd ../Open-UV5R-Mini && sh tools/sdk/fm_libs.sh ../jieli
+          mkdir -p ../fork/build && cp -r build/sdk ../fork/build/sdk
+
+      - name: Build it with its apps
+        working-directory: emulator
+        run: |
+          make fork FORK=../fork APPS=../UV-5R-Mini-Apps,../apps-original RUSTC=../pi32v2-rust/bin/rustc
+          git diff --stat -- web/make           # the page's own builder stays as it is
+          git diff --quiet -- web/make
+
+      - name: Playwright
+        working-directory: emulator
+        run: |
+          npm install --no-save --no-package-lock playwright
+          npx playwright install --with-deps chromium
+
+      - name: Every app, and the page
+        working-directory: emulator
+        run: |
+          mkdir -p build
+          for k in 0 1 2 3; do node tests/apps_test.mjs --fork "$KIND" --part $k/4 > build/apps-$k.txt 2>&1 & jobs="$jobs $!"; done
+          bad=0; for j in $jobs; do wait $j || bad=1; done
+          cat build/apps-?.txt
+          node tests/fork_test.cjs || bad=1
+          exit $bad
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pictures-${{ matrix.fork.kind }}
+          path: emulator/build/**/*.png
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fork-${{ matrix.fork.kind }}
+          path: emulator/web/${{ matrix.fork.kind }}
+          if-no-files-found: error
+
+  propose:
+    needs: [look, build]
+    if: always() && needs.look.result == 'success' && needs.look.outputs.list != '[]' && github.event_name != 'push' && needs.build.result != 'cancelled'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        fork: ${{ fromJSON(needs.look.outputs.list) }}
+    env:
+      KIND: ${{ matrix.fork.kind }}
+      TITLE: ${{ matrix.fork.title }} ${{ matrix.fork.label }}
+      REPO: ${{ matrix.fork.repo }}
+      REF: ${{ matrix.fork.ref }}
+      HAVE: ${{ matrix.fork.have }}
+      COMMIT: ${{ matrix.fork.commit }}
+      RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: built                               # it is there only when the build and the tests went well
+        uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: fork-${{ matrix.fork.kind }}
+          path: new
+      - name: A pull request, or an issue that says what is wrong
+        env:
+          BUILT: ${{ steps.built.outcome }}
+        run: |
+          news="https://github.com/$REPO/compare/$COMMIT...$REF"
+          issue() { gh api "repos/$GITHUB_REPOSITORY/issues" -f title="$1" -F body=@body.md --jq .html_url; }
+          if [ "$BUILT" != success ]; then
+            printf '%s\n' "Je nová verze firmwaru [$TITLE]($news), ale překlad, testy v emulátoru nebo kontrola licence neprošly. Na webu zůstává $HAVE." "" "Co se stalo: $RUN" > body.md
+            issue "Firmware $TITLE: neprošel testy"
+            exit 0
+          fi
+          branch=fork-$KIND
+          git checkout -q -b "$branch"
+          rm -r "web/$KIND"
+          mv new "web/$KIND"
+          python3 tools/forks.py docs "$KIND" "$HAVE" "$COMMIT"
+          git add "web/$KIND" README.md THIRD-PARTY.md
+          if git diff --cached --quiet; then echo "the same files as here"; exit 0; fi
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -q -m "web: firmware $TITLE and the apps built for it"
+          git push -q --force origin "$branch"
+          printf '%s\n' "Nová verze firmwaru [$TITLE]($news) místo $HAVE, a k ní znovu přeložené mini aplikace." "" \
+            "Překlad a testy v emulátoru prošly: $RUN (v části Artifacts jsou i obrázky). Licence je stejná jako u Open UV-5R Mini." "" \
+            "Na webu se objeví až po sloučení. Testy neříkají nic o tom, jestli je firmware bezpečný pro skutečné rádio." > body.md
+          title="Firmware $TITLE: připraveno ke sloučení"
+          # one that was opened for an earlier version has the new files now
+          open=$(gh api -X GET "repos/$GITHUB_REPOSITORY/pulls" -f state=open -f head="$GITHUB_REPOSITORY_OWNER:$branch" --jq '.[0].number // empty')
+          if [ -n "$open" ]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/pulls/$open" -f title="$title" -F body=@body.md --jq .html_url
+          elif ! gh api "repos/$GITHUB_REPOSITORY/pulls" -f title="$title" -f head="$branch" -f base=main -F body=@body.md --jq .html_url; then
+            # Settings > Actions > General > "Allow GitHub Actions to create and approve pull requests" is off
+            printf '%s\n' "" "Otevřít jako pull request: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/main...$branch?expand=1" >> body.md
+            issue "$title"
+          fi
