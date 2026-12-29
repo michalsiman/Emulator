@@ -33,7 +33,7 @@ without a server (tested by `node tests/bundle_test.cjs`).
 | Open UV-5R Mini | v1.0.28 | <https://github.com/MegaTheLEGEND/Open-UV5R-Mini> |
 | [SQ3A Edition](https://uv5r.sq3a.pl/), a fork by Artur SQ3A with Multiwatch and Polish menus | v2.1.5 | <https://github.com/kosonowski/Open-UV5R-Mini-SQ3A> |
 | Bandit, a fork by Christopher Van Hoose with its own screens and menus | 1.23 | <https://github.com/cvhviz/Open-UV5R-Mini> |
-| [Hacked Edition](https://mini.moretes.com/en/), a fork by PU2TQF for amateur radio in Brazil, with its own screens and menus | 0.6.1 | <https://github.com/fernandofatech/uv5r-mini-hacked> |
+| [Hacked Edition](https://mini.moretes.com/en/), a fork by PU2TQF for amateur radio in Brazil, with its own screens and menus | 0.7 | <https://github.com/fernandofatech/uv5r-mini-hacked> |
 | DitOS, a fork by Tyler Robinson with a quick menu, Smart Scan and Spectrum Scan, partly in Rust | 2026-12-24 | <https://github.com/tylr-r/DitOS> |
 | Chicago simple, the fork `simple` by Chicago Offline: large channel names and a short menu for a radio lent out | 2026-12-22 | <https://github.com/Chicago-Offline/Open-UV5R-Mini> |
 

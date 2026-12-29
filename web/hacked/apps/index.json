@@ -368,10 +368,10 @@
   "title": "Lockee",
   "ver": "1.3",
   "author": "@michalsiman",
-  "cat": "Tools",
+  "cat": "Home screens",
   "text": "A radio locked to a range of channels, for children, a company or an event: UP/DOWN steps through the channels, PTT transmits, the knob sets the volume. No VFO, no A/B, no dual watch, no menu. The owner's PIN (MENU) opens the settings: the first and the last channel, what shows below the channel's name (nothing, its number or two lines of your own text), a new PIN, ABOUT and the radio's menu. The bottom line shows your PTT-ID while transmitting and the other station's when heard. Set it as HOME APP so it opens at power-on.",
   "warn": "Guards against fingers only: EXIT held at power-on starts the normal screen. Keep the PIN.",
-  "size": 6716
+  "size": 6796
  },
  {
   "file": "m17.bin",
@@ -687,7 +687,7 @@
   "title": "Simple home screen",
   "ver": "1.0",
   "author": "",
-  "cat": "Tools",
+  "cat": "Home screens",
   "text": "The channel name in large letters, with a short menu you choose. Can be the home screen (system 1.0.26).",
   "warn": "",
   "size": 3828
