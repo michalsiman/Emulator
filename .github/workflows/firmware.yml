@@ -93,17 +93,8 @@ jobs:
 
       - name: The compiler and JieLi's libraries, the ones that release was made with
         run: |
-          of() { sed -n "s/^  $1: *//p" Open-UV5R-Mini/.github/workflows/release.yml | head -1; }
-          LLVM=$(of LLVM_TAG) SDK=$(of JIELI_SDK_COMMIT)
-          curl -sSfL -o llvm.tar.xz "https://github.com/jvitkauskas/pi32v2-llvm/releases/download/$LLVM/pi32v2-llvm-${LLVM#pi32v2-}-linux-x64.tar.xz"
-          echo "$(of LLVM_SHA256)  llvm.tar.xz" | sha256sum -c -
-          mkdir pi32v2-llvm && tar xJf llvm.tar.xz -C pi32v2-llvm --strip-components=1
-          git init -q jieli && cd jieli
-          git remote add origin https://github.com/Jieli-Tech/fw-AC63_BT_SDK.git
-          git sparse-checkout set cpu/br23/liba
-          git fetch -q --depth 1 origin "$SDK"
-          git checkout -q FETCH_HEAD
-          cd ../Open-UV5R-Mini && sh tools/sdk/fm_libs.sh ../jieli
+          sh Open-UV5R-Mini/tools/fetch_toolchain.sh pi32v2-llvm
+          (cd Open-UV5R-Mini && sh tools/sdk/fm_libs.sh)
 
       - name: Build the firmware
         working-directory: emulator

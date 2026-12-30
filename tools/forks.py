@@ -43,9 +43,14 @@ def newest(kind):
     f, have = FORKS[kind], here(kind)
     url = 'https://github.com/' + f['repo']
     if 'tags' in f:
-        tags = [line.split('refs/tags/')[1] for line in git('ls-remote', '--tags', '--refs', url).splitlines()]
-        tag = max((t for t in tags if re.fullmatch(f['tags'], t)), key=numbers)
-        return tag if numbers(tag) > numbers(have['name']) else None
+        tags = {}                               # tag: commit; the line with ^{} comes second and has a signed tag's own
+        for line in git('ls-remote', '--tags', url).splitlines():
+            commit, tag = line.split('\trefs/tags/')
+            if re.fullmatch(f['tags'], tag.removesuffix('^{}')):
+                tags[tag.removesuffix('^{}')] = commit
+        tag = max(tags, key=numbers)
+        # Bandit 1.26 is a tag on the commit of 1.25: nothing new to build
+        return tag if numbers(tag) > numbers(have['name']) and not tags[tag].startswith(have['commit']) else None
     with tempfile.TemporaryDirectory() as tmp:
         git('clone', '-q', '--bare', '--filter=blob:none', '--single-branch', '-b', f['branch'], url, tmp)
         # a branch that was written anew may not have the commit that is here: then it is news as well

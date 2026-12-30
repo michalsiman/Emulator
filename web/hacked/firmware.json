@@ -1,6 +1,7 @@
 {
-"name": "0.6.1",
-"commit": "86efd16",
+"name": "0.7",
+"commit": "4888908",
+"wireclock": 160000,
 "hooks": [
 [
 31468584,
@@ -58,239 +59,244 @@
 1
 ],
 [
-31562850,
+31566446,
 "SYSTEM_DelayMs",
 1
 ],
 [
-31562548,
+31566144,
 "SYSTEM_DelayUs",
 1
 ],
 [
-31562624,
+31566220,
 "SYSTEM_Ms",
 1
 ],
 [
-31562922,
+31566518,
 "SYSTEM_WaitUntil",
 1
 ],
 [
-31569182,
+31573208,
 "EXTFLASH_Init",
 1
 ],
 [
-31569204,
+31573230,
 "EXTFLASH_ReadId",
 1
 ],
 [
-31569382,
+31573408,
 "EXTFLASH_Read",
 1
 ],
 [
-31569450,
+31573476,
 "EXTFLASH_Erase4K",
 1
 ],
 [
-31569888,
+31573914,
 "EXTFLASH_Program",
 1
 ],
 [
-31569862,
+31573888,
 "EXTFLASH_ReadStatus",
 1
 ],
 [
-31561952,
+31565548,
 "UART_Receive",
 1
 ],
 [
-31561544,
+31565140,
 "UART_Send",
 1
 ],
 [
-31561438,
+31565034,
 "UART_SendStart",
 1
 ],
 [
-31562072,
+31565668,
 "UART_PauseRx",
 1
 ],
 [
-31567074,
+31570918,
 "KEYBOARD_Poll",
 1
 ],
 [
-31640590,
+31647510,
 "BT_LeAdvStart",
 1
 ],
 [
-31640708,
+31647628,
 "BT_LeAdvStop",
 1
 ],
 [
-31563206,
+31566812,
 "BK4819_ReadRegister",
 1
 ],
 [
-31563414,
+31567020,
 "BK4819_WriteRegister",
 1
 ],
 [
-31482836,
+31482856,
 "_start",
 1
 ],
 [
-31600510,
+31604810,
 "delay",
 1
 ]
 ],
 "page": [
 [
-31639162,
+31645984,
 "bt init",
 1
 ],
 [
-31639288,
+31646110,
 "bt raw",
 1
 ],
 [
-31640750,
+31647670,
 "bt is on",
 1
 ],
 [
-31640368,
+31647288,
 "return 1",
 1
 ],
 [
-31640430,
+31647350,
 "return 0",
 1
 ],
 [
-31640474,
+31647394,
 "return 0",
 1
 ],
 [
-31637590,
+31644396,
 "return 0",
 1
 ],
 [
-31547568,
+31551082,
 "return 1",
 1
 ],
 [
-31547578,
+31551092,
 "pa bias",
 1
 ],
 [
-31547998,
+31551512,
 "pa gain",
 1
 ],
 [
-31547766,
+31551280,
 "calib byte",
 1
 ],
 [
-31562786,
+31566382,
 "raw clock",
 1
 ],
 [
-31598112,
+31602302,
 "FMRX_Beep",
 1
 ],
 [
-31598272,
+31602450,
 "FMRX_Tone2",
 1
 ],
 [
-31598388,
+31602572,
 "FMRX_BeepCancel",
 1
 ],
 [
-31568594,
+31572462,
 "WIRE_Start",
 1
 ],
 [
-31568810,
+31572786,
 "WIRE_Stop",
 1
 ],
 [
-31568844,
+31572820,
 "WIRE_On",
 1
 ],
 [
-31568860,
+31572836,
 "WIRE_Count",
 1
 ],
 [
-31568870,
+31572846,
 "WIRE_Filled",
 1
 ],
 [
-31598410,
+31601888,
+"return 1",
+1
+],
+[
+31602600,
 "FMRX_PcmStart",
 1
 ],
 [
-31598502,
+31602700,
 "FMRX_PcmPut",
 1
 ],
 [
-31598576,
+31602774,
 "FMRX_PcmQueued",
 1
 ],
 [
-31598590,
+31602788,
 "FMRX_PcmStop",
 1
 ]
 ],
 "ramfuncEnd": [
 33559944,
-33564948
+33565440
 ],
-"common": 212,
-"functions": 213,
+"common": 217,
+"functions": 218,
 "menu": "hacked",
 "names": {
 "MENU": [
@@ -368,6 +374,42 @@
 "OFFSET": [
 "VALOR DESVIO",
 "VALOR OFFSET"
+],
+"SCAN FROM": [
+"VARRE DESDE",
+"BARRE DESDE"
+],
+"SCAN TO": [
+"VARRE ATE",
+"BARRE HASTA"
+],
+"PRESETS": [
+"MEMORIAS",
+"MEMORIAS"
+],
+"NO PRESETS YET": [
+"SEM MEMORIAS",
+"SIN MEMORIAS"
+],
+"SAVED AS ": [
+"GRAVADA NA ",
+"GUARDADA EN "
+],
+"0 AGAIN: DELETE": [
+"0 DE NOVO: APAGA",
+"0 OTRA VEZ: BORRA"
+],
+"MENU PLAY =SAVE 0 DEL": [
+"MENU TOCA =GRAVA 0APG",
+"MENU OIR =GUARDA 0BOR"
+],
+"MENU OR = SAVES HERE": [
+"MENU OU = GRAVA AQUI",
+"MENU O = GUARDA AQUI"
+],
+"64-108 MHZ ONLY": [
+"SO DE 64 A 108 MHZ",
+"SOLO 64-108 MHZ"
 ],
 "TX POWER": [
 "POTENCIA TX",
@@ -989,6 +1031,14 @@
 "CELULAR PAREADO",
 "CELULAR EMPAREJADO"
 ],
+"SAFE MODE": [
+"MODO SEGURO",
+"MODO SEGURO"
+],
+"SAFE MODE: RX/TX OFF": [
+"SEGURO: SEM RX/TX",
+"SEGURO: SIN RX/TX"
+],
 "SAFE START": [
 "PARTIDA SEGURA",
 "INICIO SEGURO"
@@ -1353,6 +1403,22 @@
 "SINTONIA",
 "SINTONIA"
 ],
+"MENU MEM =SEEK *# VOL": [
+"MENU MEM =BUSCA *#VOL",
+"MENU MEM =BUSCA *#VOL"
+],
+"SEEKING...": [
+"PROCURANDO...",
+"BUSCANDO..."
+],
+"FM CLOCK IS WRONG": [
+"RELOGIO FM ERRADO",
+"RELOJ FM ERRONEO"
+],
+"FM DID NOT START": [
+"FM NAO INICIOU",
+"FM NO INICIO"
+],
 "SETTINGS": [
 "AJUSTES",
 "AJUSTES"
@@ -1616,6 +1682,10 @@
 "NO TX ON THIS FREQ": [
 "SEM TX NESTA FREQ",
 "SIN TX EN ESTA FREC"
+],
+"NO TX: SAFE MODE": [
+"SEM TX: MODO SEGURO",
+"SIN TX: MODO SEGURO"
 ],
 "NO TX: LOCKED": [
 "SEM TX: TRAVADO",

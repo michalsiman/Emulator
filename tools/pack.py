@@ -26,7 +26,8 @@ CALIB = {'CALIB_Present': 'return 1', 'CALIB_PaBias': 'pa bias', 'CALIB_PaGain':
 SOUND = {n: n for n in ('FMRX_Beep', 'FMRX_Tone2', 'FMRX_BeepCancel')}
 TIME = {'SYSTEM_Raw': 'raw clock'}
 # The converter on the receive-audio wire: its samples come from the page (core/board.c).
-WIRE = {n: n for n in ('WIRE_Start', 'WIRE_Stop', 'WIRE_On', 'WIRE_Count', 'WIRE_Filled')}
+WIRE = {n: n for n in ('WIRE_Start', 'WIRE_StartRx', 'WIRE_Stop', 'WIRE_On', 'WIRE_OnInternal', 'WIRE_Count', 'WIRE_Filled')}
+WIRE['FMRX_BeepPrepare'] = 'return 1'           # the DAC for the key beeps is open, as in a radio: core/board.c has the sound from it
 VOICE = {n: n for n in ('FMRX_PcmStart', 'FMRX_PcmPut', 'FMRX_PcmQueued', 'FMRX_PcmStop')}
 
 
@@ -46,6 +47,8 @@ def pack(nm, build, name='', commit='', lang=''):
         raise SystemExit('not in this build: ' + ', '.join(missing))
     extra = [[system[n], h, 1] for n, h in {**BT, **CALIB, **TIME, **SOUND, **WIRE, **VOICE}.items() if n in system]
     fast = {'wireclock': 160000} if 'APP_WireStart' in system else {}     # 160 MHz while an app reads the wire
+    if 'gWireFound' in system:
+        fast['wirechoice'] = [system['gRxAudio'], system['gWireFound']]
     return {'name': name, 'commit': commit, **({'lang': lang} if lang else {}), **fast, 'hooks': hooks, 'page': extra,
             'ramfuncEnd': [core['__ramfunc_end'], system['__ramfunc_end']]}
 

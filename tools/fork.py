@@ -30,9 +30,10 @@ SKIP = {'sq3a': 'battery,meter,repeaters,localization',
         'bandit': 'weather,heard,zones,theme,sdr,chbook,morseapp,phare,bitchat',
         'hacked': 'weather,heard', 'ditos': 'weather,heard', 'simple': 'weather,heard'}
 
-# Later versions of these are made for the fast clock that Open UV-5R Mini has from v1.0.28 on. The forks do not have it: there
-# DMR 2.0 does not open and P25 2.1 loses half of the voice. So they get the ones before, from this commit of UV-5R-Mini-Apps.
-OLDER = ('5582615aafc117ce649f4a037c30e190b4510acc', ['dmr', 'p25'])
+# Later versions of these are made for the fast clock that Open UV-5R Mini has from v1.0.28 on. A fork that does not have it: there
+# DMR 2.0 does not open and P25 2.1 loses half of the voice; AUDIO LINK 2 needs
+# a newer system. So it gets the ones before, from this commit of UV-5R-Mini-Apps.
+OLDER = ('5582615aafc117ce649f4a037c30e190b4510acc', ['dmr', 'p25', 'audiolink'])
 
 
 def functions(source):
@@ -112,13 +113,14 @@ def main():
             folders += ',' + own
         older = os.path.join(tmp, 'older')
         os.mkdir(older)
-        for d in a.apps.split(','):
-            if subprocess.run(['git', '-C', d, 'cat-file', '-e', OLDER[0]], capture_output=True).returncode == 0:
-                tar = run('git', '-C', d, 'archive', OLDER[0], *OLDER[1], capture_output=True).stdout
-                run('tar', 'x', '-C', older, input=tar)
-                break
-        else:
-            sys.exit('no commit %s in %s' % (OLDER[0], a.apps))
+        if 'wireclock' not in pack:
+            for d in a.apps.split(','):
+                if subprocess.run(['git', '-C', d, 'cat-file', '-e', OLDER[0]], capture_output=True).returncode == 0:
+                    tar = run('git', '-C', d, 'archive', OLDER[0], *OLDER[1], capture_output=True).stdout
+                    run('tar', 'x', '-C', older, input=tar)
+                    break
+            else:
+                sys.exit('no commit %s in %s' % (OLDER[0], a.apps))
         # some apps use what only Open UV-5R Mini has: apps.mjs says which, and they are not offered
         subprocess.run(['node', os.path.join(ROOT, 'tools', 'apps.mjs'), '--apps', folders, '--open', fork, '--llvm', llvm,
                         '--out', os.path.join(out, 'apps'), '--skip', SKIP[a.kind], '--older', older])

@@ -41,6 +41,7 @@ export class Emulator {
     }
     pack.ramfuncEnd.forEach((end, k) => x.emu_ramfunc_end(k, end));
     if (pack.wireclock) x.emu_wire_clock(pack.wireclock);
+    if (pack.wirechoice) x.emu_wire_choice(...pack.wirechoice);
     this.image = image;
     this.reset(flash);
     this.powerOn();
@@ -171,10 +172,11 @@ export class Emulator {
     // APPS and BLUETOOTH are the fourth and the fifth part, whatever they are called in the display's language
     const parts = rows().map(l => / (\d+)-(\d+)$/.exec(l)).filter(Boolean).slice(3, 5);
     if (!parts.length) return this.openIn(name, rows, digit);
+    const as = new RegExp(`^(\\d+?)\\s*${name.replace(/[^\w ]/g, '\\$&')}$`);
     for (const [, from, to] of parts) {
       go(from);
       for (let n = +from; n <= +to; n += 6) {
-        const at = rows().map(l => /^(\d+)\s*(\D.*)$/.exec(l)).find(m => m && m[2].trim() === name)?.[1];
+        const at = rows().map(l => as.exec(l)).find(Boolean)?.[1];
         if (at) {
           go(at);
           this.press(MENU);

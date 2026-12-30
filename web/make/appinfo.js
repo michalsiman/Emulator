@@ -10,7 +10,7 @@ export const APPS = [
     news: { '2.0': 'Now an app of its own instead of part of the system', '2.1': 'The signal meter fills: it reads the FM receiver\'s level as the negative value it is', '2.2': 'The RDS page shows the whole line of a speech station', '2.3': 'SEEK finds stations: the receiver is told that a search is running', '2.4': 'Nine presets with station names (MENU; V/M plays the next one) and a new screen with a dial', '2.5': 'Transmit (key 0) works again in a system built with FM broadcast transmit' } },
   { id: 1, sw: 'ENABLE_APP_WEATHER', name: 'WEATHER', title: 'Weather', cat: 'Listen', img: 'app_weather',
     text: 'The NOAA and Canadian weather channels. It finds the strongest one when you open it.',
-    news: { '1.1': 'Picks the strongest channel reliably: reads each one three times.' } },
+    news: { '1.2': 'Follows the radio\'s squelch; hold = for a second to listen with it open', '1.1': 'Picks the strongest channel reliably: reads each one three times.' } },
   { id: 2, sw: 'ENABLE_APP_HEARD', name: 'HEARD', title: 'Heard', cat: 'Tools', img: 'app_heard',
     text: 'What you received last: where, for how long and how long ago. Pick one to go there.',
     news: { '1.1': 'UP and DOWN scroll on to the last 48 channels and frequencies; the older ones show when, not how long' } },

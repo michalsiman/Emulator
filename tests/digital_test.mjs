@@ -1,5 +1,5 @@
 // Digital voice for the receive-audio wire: the P25, NXDN and DMR apps say who talks and to whom, and the voice they decode
-// comes out of the emulator. Without the wire there is nothing.
+// comes out of the emulator. Without the wire they say who talks, and are silent.
 //   node tests/digital_test.mjs
 import { radio, file, json, check, end } from './radio.mjs';
 import { Air } from '../web/air.js';
@@ -29,7 +29,7 @@ check(`P25: the group, and ${p25.seconds.toFixed(1)} of 5.8 s of voice`, /TG 1\b
 check(`NXDN: from, to, and ${nxdn.seconds.toFixed(1)} of 5.8 s of voice`, /FROM 1001/.test(nxdn.s) && /TO 100\b/.test(nxdn.s) && nxdn.seconds > 5.2 && nxdn.loud > 1500 && nxdn.on);
 check('the raw signal is turned down meanwhile', p25.quiet && nxdn.quiet && dmr.quiet);
 check(`DMR: from, to, the name, and ${dmr.seconds.toFixed(1)} of 5.8 s of voice`, /TG 9\b/.test(dmr.s) && /FROM 1234567/.test(dmr.s) && /EMULATOR TEST/.test(dmr.s) && dmr.seconds > 5.2 && dmr.on);
-check(`without the wire nobody is heard (${none.seconds.toFixed(1)} s of sound)`, !/FROM 1001/.test(none.s) && none.seconds < 1);
-check('the apps find out by themselves whether the wire is there', [p25, nxdn, dmr].every(x => /RX ONLY/.test(x.title)) && /NO WIRE\?/.test(none.title));
+check(`without the wire: who calls, but no voice (${none.seconds.toFixed(1)} s of sound)`, /FROM 1001/.test(none.s) && none.seconds === 0);
+check('the apps find out by themselves whether the wire is there', /WIRE RX/.test(p25.title) && /NO VOICE/.test(none.title));
 if (none.seconds) console.log(none.s, none.loud);
 end();

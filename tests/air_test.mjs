@@ -63,7 +63,7 @@ for (const name of ['APRS', 'KISS TNC']) {
   if (name === 'KISS TNC') {                    // it has the cable: the frame comes out there, as KISS
     const hex = [...out].map(c => c.charCodeAt(0));
     check('KISS TNC hands each packet to the computer on the cable', from.every(c => hex.join().includes(frame('APRS', c, '').slice(0, 14).join())));
-  } else check(`APRS shows ${from.join(' ')}`, from.filter(c => s.includes(c.split('-')[0])).length >= 3 || (console.log(s), false));
+  } else check(`APRS reads ${from.join(' ')}`, from.every(c => out.includes(`#aprs ${c}>`)) || (console.log(out), false));       // it says so on the cable; it draws in letters of its own
   e.home();
 }
 

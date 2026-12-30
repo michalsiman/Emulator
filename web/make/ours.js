@@ -23,6 +23,7 @@ export function entry(code, path, pictures = []) {
   if (!name) throw new Error(path + ': no USER_APP line');
   const ver = versionOf(code);
   return { name, ver, author: authorOf(code), path, code, sum: sumOf(code), title: word(code, 'TITLE') || name, cat: hw ? HW : homeOf(code) ? HOME : CATS.includes(cat) && cat !== HW && cat !== HOME ? cat : 'Other', text: aboutOf(code, name).replace(/^./, c => c.toUpperCase()), rf: !!rf,
+    classic: /^[ \t]*#[ \t]*define[ \t]+APP_CLASSIC[ \t]+1\b/m.test(code), fmtx: /^[ \t]*#[ \t]*define[ \t]+APP_FM_TX[ \t]+1\b/m.test(code),
     warn: [hw && 'Hardware mod: it needs ' + hw.replace(/[.]$/, '') + '.' + (tried ? '' : ' Not yet tried with the change on a radio.'), rf && RF_WARN, warnOf(code)].filter(Boolean).join(' '), hidden: false, news: news ? { [`${ver >> 8}.${ver & 255}`]: news } : {}, pic: pictures.includes(pic) ? 'apps/pictures/' + pic : null };
 }
 
@@ -71,14 +72,17 @@ export async function fetchOurs(base, version, app, have, get = u => fetch(u)) {
 }
 
 // Their rows for the list. have: lib/updater.js radioInfo, or null. state as in market.js; 'old': this radio's system can't have it yet
+// 'classic': the app needs classic Bluetooth (APP_CLASSIC), and the radio does not say that its system has it (@sys caps, BT_CAP_CLASSIC)
 export function ourRows(apps, market, have) {
   const v = shelfVersion(market, have);
   return apps.map(a => {
     const mod = have?.all.find(m => m.name === a.name && m.ext) || have?.all.find(m => m.name === a.name) || null, built = builtOf(v, a);
     const missing = !built && !v?.live && v?.extra?.every(x => x.name !== a.name) && !a.fresh;     // this version can't have it (APP_NEEDS)
     const can = !!v && !missing && (!have || !!have.shelf), move = can && !!mod && !mod.ext;
-    return { ...a, id: 'o:' + a.name, ours: true, img: null, mod, move, app: { id: mod?.id || 0, ver: a.ver, size: built?.size || mod?.size || 0, crc: a.sum },
-      state: !have ? 'available' : mod ? (can && (move || mod.ver < a.ver) ? 'update' : 'installed') : can ? 'available' : 'old' };
+    const no = !!have && a.classic && !(have.caps & 0x20);
+    return { ...a, id: 'o:' + a.name, ours: true, noFmtx: !!have && a.fmtx && !(have.caps & 0x100),   // it runs, but cannot transmit on FM
+      img: null, mod, move, app: { id: mod?.id || 0, ver: a.ver, size: built?.size || mod?.size || 0, crc: a.sum },
+      state: !have ? 'available' : no && can ? (mod ? 'installed' : 'classic') : mod ? (can && (move || mod.ver < a.ver) ? 'update' : 'installed') : can ? 'available' : 'old' };
   });
 }
 

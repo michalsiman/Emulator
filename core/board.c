@@ -197,8 +197,12 @@ static void aes(void)
 
 /* ---- registers ---- */
 
+static u32 radio24[0x10000 / 4];                /* the Bluetooth baseband: only kept, there is nothing behind it */
+#define DUMP_CON 0x1CFCB4                       /* samples << 16 starts a recording; it is over when they are 0 */
 static u32 *reg(u32 a)
 {
+	if (a - 0x1C0000 < sizeof radio24)
+		return &radio24[(a - 0x1C0000) >> 2];
 	if (a - 0x1E0000 < 0x20000)
 		return &sfr[(a - 0x1E0000) >> 2];
 	if (a - 0x100000 < 0x10000)
@@ -292,7 +296,7 @@ void io_write(u32 a, u32 v, int n)
 	mask = n == 4 && !sh ? 0xFFFFFFFFu : (n == 4 ? 0xFFFFFFFFu : (1u << 8 * n) - 1) << sh;
 	u32 old = *r;
 	v = (old & ~mask) | (v << sh & mask);
-	*r = v;
+	*r = base == DUMP_CON ? v & 0xFFFF : v;          /* a recording is over at once, and silent */
 	if (base - 0x1E0400 < 0x100 && (base & 0xF) == 0) {     /* a timer: pending as soon as it runs */
 		if (v & 0x4000)
 			v &= ~0xC000u;
@@ -385,6 +389,7 @@ void io_write(u32 a, u32 v, int n)
 	X(BT_INIT, "bt init") X(BT_RAW, "bt raw") X(BT_IS_ON, "bt is on") X(RAW, "raw clock") \
 	X(BEEP, "FMRX_Beep") X(TONE2, "FMRX_Tone2") X(BEEP_END, "FMRX_BeepCancel") \
 	X(WIRE_START, "WIRE_Start") X(WIRE_STOP, "WIRE_Stop") X(WIRE_ON, "WIRE_On") X(WIRE_COUNT, "WIRE_Count") X(WIRE_FILLED, "WIRE_Filled") \
+	X(WIRE_START_RX, "WIRE_StartRx") X(WIRE_ON_INTERNAL, "WIRE_OnInternal") \
 	X(PCM_START, "FMRX_PcmStart") X(PCM_PUT, "FMRX_PcmPut") X(PCM_QUEUED, "FMRX_PcmQueued") X(PCM_STOP, "FMRX_PcmStop")
 enum {
 #define X(id, name) H_##id,
@@ -529,6 +534,13 @@ static int receiving(void) { return bk[0x30] && !(bk[0x30] & 2); }
 #define IPMASK     0x10F1A8u
 static s16 wire_ring[WIRE_RING];
 static u32 wire_from, wire_to;                  /* the samples that are there, by their time */
+/* The other way to the same sound, in every radio: it comes back to the right output of the processor's DAC, and the converter
+ * can read it there (channel 15). From v1.0.29 on the firmware takes it when there is no wire (WIRE_StartRx, driver/wire.c, whose
+ * two settings are at wire_choice); before that the SSTV app does so by itself (sstv_dac.h of UV-5R-Mini-Apps). */
+#define ADC_CON 0x1E3100
+#define DAC_CON1 0x1E19C4                       /* bits 21 and 25: the right output is on */
+static u32 wire_choice[2];
+static int wire_internal;
 static int wire_there, wire_station = -1;       /* is the wire soldered in; whose sound the ring has */
 static u32 wire_tap, wire_at, wire_count, wire_seed = 1;
 static u64 wire_look;                           /* no need to look at the clock before this many steps */
@@ -568,6 +580,8 @@ static void wire_block(void)
 	}
 	if (cpu.then >= 0 || io_read(IPMASK, 4))             /* in an if-block, or interrupts are held */
 		return;
+	int own = (SFR(ADC_CON) >> 8 & 15) == 15 && (SFR(DAC_CON1) & (1u << 21 | 1u << 25)) != (1u << 21 | 1u << 25);
+	int there = wire_there || wire_internal || own, rest = wire_internal ? 0 : own ? -1760 : -672;
 	int who = -1, noise = 2600, l = receiving() ? strongest(&who) : 0;
 	if (who >= 0 && l > 66)                         /* it gets quieter by half each 4 dB over the noise */
 		noise >>= (l - 66) / 8 < 7 ? (l - 66) / 8 : 7;
@@ -576,8 +590,8 @@ static void wire_block(void)
 	cpu.sp = (cpu.sp - 2 * WIRE_BLOCK - 32) & ~7u;
 	for (u32 k = 0; k < WIRE_BLOCK; k++) {
 		u32 t = wire_at + k;
-		int v = -672 + (wire_there ? receiving() ? wire_noise(noise) : wire_tone(t) : wire_noise(16));
-		if (wire_there && who >= 0 && who == wire_station && t - wire_from < wire_to - wire_from)
+		int v = rest + (there ? receiving() ? wire_noise(noise) : wire_tone(t) : wire_noise(16));
+		if (there && who >= 0 && who == wire_station && t - wire_from < wire_to - wire_from)
 			v += wire_ring[t % WIRE_RING];
 		v = v > 8176 ? 8176 : v < -8192 ? -8192 : v & ~15;       /* ten bits, as the converter has them */
 		mem_write(cpu.sp + 2 * k, (u32)v & 0xFFFF, 2);
@@ -610,6 +624,7 @@ EXPORT u32 emu_pcm_take(void);
 /* The processor's clock while an app reads the wire, in instructions a millisecond: from v1.0.28 on the firmware makes it
  * 160 MHz (APP_WireStart in fmrx.c) */
 EXPORT void emu_wire_clock(u32 steps) { wire_steps = steps; }
+EXPORT void emu_wire_choice(u32 chosen, u32 found) { wire_choice[0] = chosen; wire_choice[1] = found; }
 EXPORT int emu_wire_on(void) { return wire_tap != 0; }
 EXPORT u32 emu_tuned(void) { return tuned(); }
 
@@ -851,10 +866,15 @@ static void do_hook(int h)
 		break;
 	case H_ADV_START: ret(1); break;
 	case H_ADV_STOP: ret(0); break;
-	case H_WIRE_START:
+	case H_WIRE_START: case H_WIRE_START_RX:
 		if (wire_tap || !R[0]) {
 			ret(0);
 			break;
+		}
+		wire_internal = 0;
+		if (h == H_WIRE_START_RX && wire_choice[0]) {   /* RX AUDIO: 0 AUTO, 1 INTERNAL, 2 WIRE; what was found: 2 none */
+			u32 c = mem_read(wire_choice[0], 1);
+			wire_internal = c == 1 || (!c && mem_read(wire_choice[1], 1) == 2);
 		}
 		look();
 		steps_per_ms = wire_steps;
@@ -863,7 +883,13 @@ static void do_hook(int h)
 		wire_count = 0;
 		ret(1);
 		break;
-	case H_PCM_START: pcm_on = 1; pcm_queued = 0; pcm_time = wire_now() / 3; ret(1); break;
+	case H_WIRE_ON_INTERNAL: ret(wire_tap && wire_internal); break;
+	case H_PCM_START:
+		if (wire_tap && wire_internal) {        /* the DAC is lent: no voice on the speaker */
+			ret(0);
+			break;
+		}
+		pcm_on = 1; pcm_queued = 0; pcm_time = wire_now() / 3; ret(1); break;
 	case H_PCM_STOP: pcm_on = 0; pcm_queued = 0; ret(0); break;
 	case H_PCM_QUEUED: ret(pcm_left()); break;
 	case H_PCM_PUT: {
@@ -1092,7 +1118,8 @@ EXPORT void emu_power_on(int real_time)
 	tones = 0;
 	memset(station, 0, sizeof station);
 	fsk_len = dtmf_n = squelch_open = 0;
-	wire_tap = wire_busy = 0;
+	wire_tap = wire_busy = wire_internal = 0;
+	SFR(DAC_CON1) = 1u << 21 | 1u << 25;            /* as the firmware leaves the DAC for its key beeps, which are not played here */
 	steps_per_ms = STEPS_PER_MS;
 	pcm_on = 0;
 	pcm_n = pcm_queued = 0;

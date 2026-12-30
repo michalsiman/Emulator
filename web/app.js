@@ -158,7 +158,7 @@ function showApps() {
     b.append(a.title, s);
     if (stale(a, here.get(a.name))) { s.textContent = t('hasnew'); s.className = 'new'; } else if (here.has(a.name)) { s.textContent = t('installed'); s.className = 'in'; }
     b.setAttribute('aria-pressed', a.name === chosen?.name);
-    b.onclick = () => { chosen = a; note(''); showApps(); if (/PC6|pin 34/.test(a.warn)) $('hw').open = true; };
+    b.onclick = () => { chosen = a; note(''); showApps(); if (/^(SSTV|P25|NXDN|DMR)$/.test(a.name)) $('hw').open = true; };
     li.append(b);
     return li;
   }));
@@ -515,7 +515,6 @@ let sending = false;
 $('sstv').onclick = () => {
   if (!air) return;
   if (air.show) { const was = air.show.what; air.send(null); if (was === 'sstv') return; }
-  soldered();
   const mode = $('sstvmode').value, { w, h } = MODES[mode], c = document.createElement('canvas'), x = c.getContext('2d');
   c.width = w;
   c.height = h;
@@ -523,7 +522,7 @@ $('sstv').onclick = () => {
   const sound = encode(x.getImageData(0, 0, w, h).data, mode);
   if (air.send(sound, +$('level').value)) speaker.sent(sound);
 };
-const soldered = () => { if (!$('wire').checked) { $('wire').checked = true; $('wire').onchange(); } };        // nothing would come of it without
+const soldered = () => { if (!$('wire').checked) { $('wire').checked = true; $('wire').onchange(); } };        // without it the apps say who calls, and are silent
 let calls = null;
 $('digital').onclick = async () => {
   if (!air) return;

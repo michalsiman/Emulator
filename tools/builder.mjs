@@ -22,6 +22,11 @@ walk('src');
 for (const n of readdirSync(OPEN)) if (n === 'Makefile' || n.endsWith('.mk')) files[n] = text(join(OPEN, n));
 // the builder takes over the plan for WEATHER, which the fork has switched off
 if (BUILDER !== OPEN) files['features.mk'] = files['features.mk'].replace(/^(ENABLE_APP_WEATHER\s*\?=) 0/m, '$1 1');
+// ... or left out altogether (Bandit from 1.25 on): then how the original links it
+if (!files['src/module/modules.mk'].includes('/mod/weather.elf:')) {
+  const all = text(join(BUILDER, 'src/module/modules.mk')).split('\n'), rule = all.filter(l => /^\$\(BUILD\)\/mod\/weather\.elf:|^MOD_OBJ_weather/.test(l));
+  files['src/module/modules.mk'] += ['', 'MODULE_SRC += src/app/weather.c', 'MODULE_LIST += weather', ...rule, ''].join('\n');
+}
 // of the firmware's own C files only those an app is built with; the Makefile still wants the names of the others
 const { planUser } = await import(join(OUT, 'userapp.js'));
 const used = new Set(planUser(files, '').jobs.map(j => j.src));

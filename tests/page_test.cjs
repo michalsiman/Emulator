@@ -133,14 +133,14 @@ const check = (what, ok) => { console.log((ok ? 'ok    ' : 'FAIL  ') + what); ba
   await p.click('#hw summary');
   await p.click('#sstv');
   await p.waitForTimeout(1300);
-  check('an SSTV picture is on the air, for a radio with the wire: ' + await p.textContent('#sstv'), /Zastavit obrázek 0:01 \/ 0:37/.test(await p.textContent('#sstv')) && await p.isChecked('#wire') && await p.evaluate(() => window.emulator.wire));
+  check('an SSTV picture is on the air: ' + await p.textContent('#sstv'), /Zastavit obrázek 0:01 \/ 0:37/.test(await p.textContent('#sstv')));
   await p.click('#sstv');
   await p.waitForTimeout(200);
   check('and stopped', await p.textContent('#sstv') === 'Poslat SSTV obrázek');
   await p.selectOption('#digitalkind', 'nxdn48');
   await p.click('#digital');
   await p.waitForTimeout(1300);
-  check('a digital call: ' + await p.textContent('#digital'), /Zastavit hovor 0:01/.test(await p.textContent('#digital')));
+  check('a digital call: ' + await p.textContent('#digital'), /Zastavit hovor 0:01/.test(await p.textContent('#digital')) && await p.isChecked('#wire') && await p.evaluate(() => window.emulator.wire));
   await p.click('#sstv');
   await p.waitForTimeout(300);
   check('the other takes its place', await p.textContent('#digital') === 'Poslat digitální hovor' && /Zastavit obrázek/.test(await p.textContent('#sstv')));

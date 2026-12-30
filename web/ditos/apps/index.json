@@ -1,5 +1,27 @@
 [
  {
+  "file": "scope24.bin",
+  "name": "2.4G SCOPE",
+  "title": "2.4 GHz scope",
+  "ver": "1.9",
+  "author": "",
+  "cat": "Tools",
+  "text": "What is on the air around 2.4 GHz, seen with the radio's own Bluetooth receiver. Receive only.",
+  "warn": "Experimental.",
+  "size": 3768
+ },
+ {
+  "file": "finder.bin",
+  "name": "2.4G FINDER",
+  "title": "2.4 GHz signal finder",
+  "ver": "1.3",
+  "author": "",
+  "cat": "Tools",
+  "text": "Walk toward whatever sends on 2.4 GHz: a wireless camera, a Wi-Fi router. It opens on the strongest signal and shows its strength big, with a tick that speeds up. Receive only.",
+  "warn": "Experimental.",
+  "size": 3312
+ },
+ {
   "file": "aestext.bin",
   "name": "AES TEXT",
   "title": "AES text",
@@ -25,12 +47,12 @@
   "file": "aprs.bin",
   "name": "APRS",
   "title": "APRS",
-  "ver": "1.8",
+  "ver": "1.9",
   "author": "",
   "cat": "Digital",
-  "text": "Sends your position, lists the stations it hears, and sends and reads messages, repeating them until they are answered. Alert and emergency beacons on keys 3 and 4. A paired phone can send position updates over Bluetooth LE ($GPS,lat,lon or NMEA). REGION has APRS frequency presets by country. Or set MODULATION to APRS: the main screen shows each station heard, takes messages and sends your beacon.",
+  "text": "Sends your position, lists the stations it hears, and sends and reads messages with APRS-standard formats and retries. The inbox keeps individual messages, alerts/emergencies, general bulletins, announcements and listening-group bulletins (never ACKed); BLN/ANN notifications toggle and two 5-character group names select standard BLNnNAME group bulletins. A paired phone can send position updates over Bluetooth LE ($GPS,lat,lon or NMEA). REGION has APRS frequency presets by country. Or set MODULATION to APRS: the main screen shows each station heard, takes messages and sends your beacon.",
   "warn": "Experimental. BLE GPS updates need a phone paired with the radio.",
-  "size": 23984
+  "size": 29640
  },
  {
   "file": "aprs_kiss.bin",
@@ -165,6 +187,17 @@
   "size": 4168
  },
  {
+  "file": "calcrpn.bin",
+  "name": "CALC RPN",
+  "title": "Calc RPN",
+  "ver": "1.1",
+  "author": "@TrimbleSoftware",
+  "cat": "Tools",
+  "text": "A scientific calculator in reverse Polish notation with a three level stack. Tap a number key for the digit, hold it for a function: SIN, COS, TAN and their inverses, X^2, square root, 1/X and PI, in degrees or radians. Tap a number key twice quickly for that many fixed decimals; the setting is kept.",
+  "warn": "",
+  "size": 10420
+ },
+ {
   "file": "chbook.bin",
   "name": "CHANNELS",
   "title": "Channels",
@@ -179,23 +212,23 @@
   "file": "cwbeacon.bin",
   "name": "CW BEACON",
   "title": "CW beacon",
-  "ver": "1.3",
+  "ver": "1.4",
   "author": "",
   "cat": "Digital",
   "text": "Sends a line of Morse on the selected side, once or every 1 to 30 minutes.",
   "warn": "",
-  "size": 1580
+  "size": 1820
  },
  {
   "file": "dstar.bin",
   "name": "D-STAR",
   "title": "D-STAR",
-  "ver": "1.2",
+  "ver": "1.5",
   "author": "",
-  "cat": "Hardware mod",
-  "text": "D-STAR voice from the receive-audio wire, on the speaker. Shows who calls whom, the repeater and the message, also when it joins a call late. Receive only. MENU listens, 1 scans the memory channels and stays on a call. Or set MODULATION to D-STAR and the main screen plays it on its frequency.",
-  "warn": "Hardware mod: it needs a wire from the receiver chip's audio output to the processor's pin 34 (see the wire's page in the firmware's docs, RX-WIRE.md). Not yet tried with the change on a radio.",
-  "size": 36488
+  "cat": "Listen",
+  "text": "D-STAR shows the caller, destination, repeater and message, including when joining a call late. Tested with the wire mod on a real radio (NRFB V0.05). MENU listens. Key 1 scans memory channels and stays on a call. Also available under MODULATION. Receive only. Every radio shows the call details. Hearing the voice on the speaker needs the wire mod, a wire soldered inside the radio; the app looks for it when it opens.",
+  "warn": "",
+  "size": 36628
  },
  {
   "file": "deck.bin",
@@ -234,12 +267,12 @@
   "file": "dpmr.bin",
   "name": "DPMR",
   "title": "dPMR",
-  "ver": "1.2",
+  "ver": "1.5",
   "author": "",
-  "cat": "Hardware mod",
-  "text": "DPMR voice from the receive-audio wire, on the speaker. Shows who calls whom and the channel code. Scrambled calls stay silent. Receive only. MENU listens, 1 scans the memory channels and stays on a call. Or set MODULATION to DPMR and the main screen plays it on its frequency.",
-  "warn": "Hardware mod: it needs a wire from the receiver chip's audio output to the processor's pin 34 (see the wire's page in the firmware's docs, RX-WIRE.md). Not yet tried with the change on a radio.",
-  "size": 35976
+  "cat": "Listen",
+  "text": "Shows the caller, destination and channel code for dPMR. Scrambled calls stay silent. MENU listens. Key 1 scans memory channels and stays on a call. Also available under MODULATION. Receive only. Every radio shows the call details. Hearing the voice on the speaker needs the wire mod, a wire soldered inside the radio; the app looks for it when it opens.",
+  "warn": "",
+  "size": 36112
  },
  {
   "file": "dropfour.bin",
@@ -377,23 +410,23 @@
   "file": "m17.bin",
   "name": "M17",
   "title": "M17",
-  "ver": "1.2",
+  "ver": "1.5",
   "author": "",
-  "cat": "Hardware mod",
-  "text": "M17 voice from the receive-audio wire, on the speaker. The open mode made by hams, with its free voice coder at 3200 and 1600 bit/s; shows who calls whom. Encrypted calls stay silent. Receive only. MENU listens, 1 scans the memory channels and stays on a call. Or set MODULATION to M17 and the main screen plays it on its frequency.",
-  "warn": "Hardware mod: it needs a wire from the receiver chip's audio output to the processor's pin 34 (see the wire's page in the firmware's docs, RX-WIRE.md). Not yet tried with the change on a radio.",
-  "size": 15076
+  "cat": "Listen",
+  "text": "M17 shows the caller and destination and supports Codec 2 at 3200 and 1600 bit/s. Encrypted calls stay silent. MENU listens. Key 1 scans memory channels and stays on a call. Also available under MODULATION. Receive only. Every radio shows the call details. Hearing the voice on the speaker needs the wire mod, a wire soldered inside the radio; the app looks for it when it opens.",
+  "warn": "",
+  "size": 15220
  },
  {
   "file": "marine.bin",
   "name": "MARINE",
   "title": "Marine",
-  "ver": "1.2",
+  "ver": "1.3",
   "author": "",
   "cat": "Listen",
-  "text": "The marine channels, ship and coast side. Receive only.",
+  "text": "The marine channels, ship and coast side, with the radio's squelch. Receive only.",
   "warn": "",
-  "size": 1628
+  "size": 2400
  },
  {
   "file": "matrix.bin",
@@ -520,12 +553,12 @@
   "file": "nxdn.bin",
   "name": "NXDN",
   "title": "NXDN",
-  "ver": "2.0",
+  "ver": "2.2",
   "author": "",
-  "cat": "Hardware mod",
-  "text": "NXDN48 and NXDN96 from the receive-audio wire: finds control channels (scans the memory channels or sweeps 450-470 MHz), shows the site and its calls, follows each call to its traffic channel and plays the voice on the speaker, with who talks to which group on the screen. Encrypted calls stay silent. Receive only. Or set MODULATION to NXDN48 or NXDN96 and the main screen plays NXDN voice on its frequency.",
-  "warn": "Hardware mod: it needs a wire from the receiver chip's audio output to the processor's pin 34 (see the wire's page in the firmware's docs, RX-WIRE.md). Not yet tried with the change on a radio.",
-  "size": 41604
+  "cat": "Listen",
+  "text": "NXDN48 and NXDN96. Scans memory channels or sweeps 450-470 MHz to find control channels. Shows the site, caller and group and follows each call to its traffic channel. Encrypted calls stay silent. Also available under MODULATION. Receive only. Every radio shows the call details. Hearing the voice on the speaker needs the wire mod, a wire soldered inside the radio; the app looks for it when it opens.",
+  "warn": "",
+  "size": 41740
  },
  {
   "file": "nzrptrs.bin",
@@ -564,23 +597,23 @@
   "file": "p25p2.bin",
   "name": "P25-P2",
   "title": "P25 Phase 2 (experimental)",
-  "ver": "0.1",
+  "ver": "0.3",
   "author": "",
-  "cat": "Hardware mod",
-  "text": "Experimental: P25 Phase 2 calls (two on one channel) from the receive-audio wire. Tune to a site's control channel and press MENU: it reads the site, follows each Phase 2 call and plays the voice on the speaker, with the talkgroup on the screen. Encrypted calls are passed over. Phase 1 calls are not played: P25 does those. Tested on a PC with made-up calls and one recording of a real site, not with a real call. Receive only.",
-  "warn": "Hardware mod: it needs a wire from the receiver chip's audio output to the processor's pin 34 (see the wire's page in the firmware's docs, RX-WIRE.md). Not yet tried with the change on a radio.",
-  "size": 43576
+  "cat": "Listen",
+  "text": "Experimental P25 Phase 2. Tune to a site's control channel and press MENU to follow calls and see the talkgroup. Skips encrypted calls. Use P25 for Phase 1. Tested on a PC with synthetic calls and a site recording. Live reception is untested. Receive only. Every radio shows the call details. Hearing the voice on the speaker needs the wire mod, a wire soldered inside the radio; the app looks for it when it opens.",
+  "warn": "",
+  "size": 43748
  },
  {
   "file": "pager-decoder.bin",
   "name": "PAGER",
   "title": "Pager",
-  "ver": "0.7",
+  "ver": "1.1",
   "author": "",
-  "cat": "Hardware mod",
-  "text": "POCSAG pages (512, 1200 and 2400 bits/s) through the radio chip's own FSK modem: no wire, nothing to solder. Capcode, function and the text, with the last eight kept. Key 7 sets the bit rate, or ALL to try the three in turn; it is kept. Or set MODULATION to POCSAG and the main screen says each page on its frequency. FLEX (1600, 3200, 6400 bits/s) needs the receive-audio wire. Receive only.",
-  "warn": "Hardware mod: it needs for FLEX only: a wire from the receiver chip's audio output to the processor's pin 34 (see the wire's page in the firmware's docs, RX-WIRE.md). POCSAG needs no change to the radio. Not yet tried with the change on a radio.",
-  "size": 15272
+  "cat": "Listen",
+  "text": "Reads pagers on every radio, with or without the wire mod: POCSAG at 512, 1200 and 2400 bits/s and FLEX at 1600, 3200 and 6400 bits/s, all at the same time. Shows the capcode, the function and the text, and keeps the last 16 pages. Key 0 shows the rest of a long one, key 8 changes the sound. Or set MODULATION to POCSAG or FLEX and the main screen says each page. Key 9 reads POCSAG through the radio chip's modem instead. With the radio connected, the web page lists every message with its time. Receive only.",
+  "warn": "",
+  "size": 16364
  },
  {
   "file": "phare.bin",
@@ -605,6 +638,17 @@
   "size": 652
  },
  {
+  "file": "railroad.bin",
+  "name": "RAILROAD",
+  "title": "Railroad",
+  "ver": "1.1",
+  "author": "@TrimbleSoftware",
+  "cat": "Listen",
+  "text": "The analog railroad channels of the Association of American Railroads, 001-097 and 107-196. Scans them for a train talking, with the radio's own squelch. Receive only; NXDN digital channels can't be heard.",
+  "warn": "",
+  "size": 2684
+ },
+ {
   "file": "reflex.bin",
   "name": "REFLEX",
   "title": "Reflex",
@@ -614,6 +658,17 @@
   "text": "How fast are you? The screen turns green after a while; press a digit.",
   "warn": "",
   "size": 1024
+ },
+ {
+  "file": "reversi.bin",
+  "name": "REVERSI",
+  "title": "Reversi",
+  "ver": "1.0",
+  "author": "@TrimbleSoftware",
+  "cat": "Games",
+  "text": "Flip the other side's discs on an 8x8 board, against the radio (easy, normal, hard) or a second player.",
+  "warn": "",
+  "size": 3900
  },
  {
   "file": "rickroll.bin",
@@ -685,12 +740,12 @@
   "file": "simplehome.bin",
   "name": "SIMPLE HOME",
   "title": "Simple home screen",
-  "ver": "1.0",
+  "ver": "1.1",
   "author": "",
   "cat": "Tools",
   "text": "The channel name in large letters, with a short menu you choose. Can be the home screen (system 1.0.26).",
   "warn": "",
-  "size": 3820
+  "size": 4564
  },
  {
   "file": "snake.bin",
@@ -702,6 +757,17 @@
   "text": "Eat, grow, don't bite yourself.",
   "warn": "",
   "size": 1304
+ },
+ {
+  "file": "softtnc.bin",
+  "name": "SOFT TNC",
+  "title": "SOFT TNC",
+  "ver": "0.93",
+  "author": "@ok1cdj",
+  "cat": "Digital",
+  "text": "NO HARDWARE MODIFICATION NEEDED. A KISS TNC for APRS and packet radio, 1200 Bd, over Bluetooth or the cable. It decodes the received sound in software, not with the radio chip's FSK modem: 52 to 61 of 64 test packets. For a [web page with a packet terminal](https://uv5r-tnc.ok1cdj.com/), Packet Commander and other KISS programs. Keys: UP/DOWN APRS, VFO or typed frequency, six digits a frequency in kHz, V/M Bluetooth, 0 lets the phone transmit, MENU filters.",
+  "warn": "Beta, tried on two NRFB radios. It transmits on the VFO frequency when the PC, or a phone after key 0, sends a packet.",
+  "size": 17496
  },
  {
   "file": "spectrum.bin",
@@ -718,12 +784,12 @@
   "file": "sstv.bin",
   "name": "SSTV",
   "title": "SSTV",
-  "ver": "1.3",
+  "ver": "1.6",
   "author": "@ok1cdj",
-  "cat": "Hardware mod",
-  "text": "Receives SSTV pictures (Robot 36, PD120), as sent by the ISS, and shows them on the display. A [web page](https://uv5r-sstv.ok1cdj.com/) takes them over Bluetooth and keeps them. Keys: V/M ISS 437.550, ISS 145.800, VFO or typed frequency, UP/DOWN tune by 2.5 kHz for the Doppler shift, six digits a frequency in kHz.",
-  "warn": "Hardware mod: it needs the receive-audio wire to PC6, soldered inside the radio (docs/RX-WIRE.md of the firmware); without it nothing is received. Beta. Tried on one radio with a signal from an IC-705, not yet on a pass of the ISS.",
-  "size": 16644
+  "cat": "Digital",
+  "text": "NO HARDWARE MODIFICATION NEEDED: nothing to solder, the radio stays closed. Receives SSTV pictures (Robot 36, PD120), as sent by the ISS, and shows them on the display. A [web page](https://uv5r-sstv.ok1cdj.com/) takes them over Bluetooth and keeps them. The receive-audio wire can be used too. Keys: V/M ISS 437.550, ISS 145.800, VFO or typed frequency, UP/DOWN tune by 2.5 kHz for the Doppler shift, six digits a frequency in kHz.",
+  "warn": "Beta. Without the wire tried on two NRFB radios with an IC-705, not yet on an NRF radio nor on a pass of the ISS.",
+  "size": 17792
  },
  {
   "file": "subghz.bin",
@@ -817,12 +883,12 @@
   "file": "ysf.bin",
   "name": "YSF",
   "title": "YSF",
-  "ver": "1.2",
+  "ver": "1.5",
   "author": "",
-  "cat": "Hardware mod",
-  "text": "Yaesu System Fusion voice from the receive-audio wire, on the speaker. All three voice kinds (V/D 1, V/D 2 which radios call DN, and wide VW), with who calls whom and the repeater's links. Receive only. MENU listens, 1 scans the memory channels and stays on a call. Or set MODULATION to YSF and the main screen plays it on its frequency.",
-  "warn": "Hardware mod: it needs a wire from the receiver chip's audio output to the processor's pin 34 (see the wire's page in the firmware's docs, RX-WIRE.md). Not yet tried with the change on a radio.",
-  "size": 46220
+  "cat": "Listen",
+  "text": "Yaesu System Fusion shows who calls whom and the repeater links. Tested with the wire mod on a real radio (NRFB V0.05). Supports V/D 1, V/D 2 (DN) and wide voice (VW). MENU listens. Key 1 scans memory channels and stays on a call. Also available under MODULATION. Receive only. Every radio shows the call details. Hearing the voice on the speaker needs the wire mod, a wire soldered inside the radio; the app looks for it when it opens.",
+  "warn": "",
+  "size": 46360
  },
  {
   "file": "zones.bin",

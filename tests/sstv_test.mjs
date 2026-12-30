@@ -1,5 +1,5 @@
-// The receive-audio wire and SSTV pictures on the air: the SSTV app draws what was sent, in both modes; without the wire, or
-// on another frequency, it gets nothing. Pictures go into build/.
+// The receive-audio wire and SSTV pictures on the air: the SSTV app draws what was sent, in both modes; without the wire
+// too, by the internal input; on another frequency it gets nothing. Pictures go into build/.
 //   node tests/sstv_test.mjs
 import { radio, file, check, end } from './radio.mjs';
 import { Air } from '../web/air.js';
@@ -35,6 +35,6 @@ async function send(mode, { wire = true, off = 0, dbm = -75 } = {}) {
 const [robot, pd, none, away] = [await send('robot36'), await send('pd120'), await send('robot36', { wire: false }), await send('robot36', { off: 5000 })];
 check('Robot 36: the app knows the mode, and has all eight colours', /ROBOT36/.test(robot.half) && robot.wrong === 0 && robot.on && robot.over);
 check('PD120 too', /PD120/.test(pd.half) && pd.wrong === 0 && pd.on);
-check('nothing without the wire', !/ROBOT36/.test(none.half) && none.wrong >= 6 && none.on);
+check('and without the wire, by the input every radio has inside', /ROBOT36/.test(none.half) && none.wrong === 0 && none.on);
 check('nothing 50 kHz away', !/ROBOT36/.test(away.half) && away.wrong >= 6);
 end();

@@ -30,10 +30,10 @@ without a server (tested by `node tests/bundle_test.cjs`).
 
 | Firmware | Version | Source |
 | --- | --- | --- |
-| Open UV-5R Mini | v1.0.28 | <https://github.com/MegaTheLEGEND/Open-UV5R-Mini> |
+| Open UV-5R Mini | v1.0.29 | <https://github.com/MegaTheLEGEND/Open-UV5R-Mini> |
 | [SQ3A Edition](https://uv5r.sq3a.pl/), a fork by Artur SQ3A with Multiwatch and Polish menus | v2.1.5 | <https://github.com/kosonowski/Open-UV5R-Mini-SQ3A> |
-| Bandit, a fork by Christopher Van Hoose with its own screens and menus | 1.23 | <https://github.com/cvhviz/Open-UV5R-Mini> |
-| [Hacked Edition](https://mini.moretes.com/en/), a fork by PU2TQF for amateur radio in Brazil, with its own screens and menus | 0.6.1 | <https://github.com/fernandofatech/uv5r-mini-hacked> |
+| Bandit, a fork by Christopher Van Hoose with its own screens and menus | 1.25 | <https://github.com/cvhviz/Open-UV5R-Mini> |
+| [Hacked Edition](https://mini.moretes.com/en/), a fork by PU2TQF for amateur radio in Brazil, with its own screens and menus | 0.7 | <https://github.com/fernandofatech/uv5r-mini-hacked> |
 | DitOS, a fork by Tyler Robinson with a quick menu, Smart Scan and Spectrum Scan, partly in Rust | 2026-12-24 | <https://github.com/tylr-r/DitOS> |
 | Chicago simple, the fork `simple` by Chicago Offline: large channel names and a short menu for a radio lent out | 2026-12-22 | <https://github.com/Chicago-Offline/Open-UV5R-Mini> |
 
@@ -46,15 +46,18 @@ without a server (tested by `node tests/bundle_test.cjs`).
   REPEATERS is left out because its list is data of a third party.
 - In SQ3A Edition the display is switched off with its light, so a picture in the SSTV app loses its upper part when the
   light goes out in the middle of it. DTMF is decoded only after it is switched on in SYSTEM. Both are the firmware's doing.
-- In Bandit, WEATHER, HEARD, ZONES (BANKS), THEME, SDR and CHANNELS are part of the firmware. MORSE, PHARE and BITCHAT are not
+- In Bandit, HEARD, ZONES (BANKS), THEME, SDR and CHANNELS are part of the firmware. MORSE, PHARE and BITCHAT are not
   offered, because its author switched off what they need. EXIT does not reach an app while it transmits, so RICKROLL is
   stopped with MENU: that is the firmware's doing too. It has English only.
 - Hacked Edition is in Portuguese as it comes, and has English and Spanish: MENU, 0, 9, 7. It transmits on amateur bands only.
 - DitOS comes without the FM radio, as its author builds it. ALL SETTINGS, 6 in its quick menu, is the whole menu.
 - The short menu of Chicago simple has to be switched on: its item SIMPLE MENU shows when `=` is held at power-on.
-- DMR 1.2 and P25 1.5 are kept for the forks. The later ones are made for the fast clock (160 MHz while an app decodes)
-  that Open UV-5R Mini has from v1.0.28 on: without it DMR 2.0 does not open and P25 2.1 loses half of the voice. YSF,
-  D-STAR, DPMR, M17 and P25-P2 open in all of them, but there is no test signal for them here, so what they decode was not tried.
+- A fork gets only the apps its system has the functions for. DMR 1.2, P25 1.5 and AUDIO LINK 1.1 are kept for those older
+  than v1.0.28 (all but Hacked Edition): the later ones need the fast clock (160 MHz while an app decodes) or classic Bluetooth.
+- SSTV works without the audio wire in all of them, by the input that every radio has inside. The digital voice apps of
+  Open UV-5R Mini and Hacked Edition say without the wire who calls, and are silent, as on a radio.
+- There is no test signal for YSF, D-STAR, DPMR, M17, P25-P2 and the apps for encrypted calls, so what they decode was not
+  tried. The 2.4G apps open but hear nothing: there is no 2.4 GHz band here.
 - A daily check looks for newer versions of the forks too (`.github/workflows/forks.yml`): it builds and tests them and
   opens a pull request for each. Of SQ3A Edition it sees only what is on GitHub.
 
@@ -64,7 +67,7 @@ without a server (tested by `node tests/bundle_test.cjs`).
 | --- | --- | --- |
 | 1 | processor, start-up, display, keys, PTT, captions and the clean shot | works |
 | 2 | both flash chips kept in the browser: settings, channels, apps; a backup file | works |
-| 3 | installing and running mini apps | works: the 76 of [UV-5R-Mini-Apps](https://github.com/MegaTheLEGEND/UV-5R-Mini-Apps) and [its fork](https://github.com/michalsiman/UV-5R-Mini-Apps) are in the page, others from a built `.bin` or from an address, also as source |
+| 3 | installing and running mini apps | works: the 89 of [UV-5R-Mini-Apps](https://github.com/MegaTheLEGEND/UV-5R-Mini-Apps) and [its fork](https://github.com/michalsiman/UV-5R-Mini-Apps) are in the page, others from a built `.bin` or from an address, also as source |
 | 4 | recording a video in the page: radio, caption and sound; wide, tall or square | works. mp4 where the browser can make it, else webm |
 | 5 | sound | works: the radio's beeps and tones, receiver noise, and a signal with Morse code or a sound file. To do: FM radio, decoded voice, the sound of what is transmitted |
 | 6 | what is on the air: a signal of a chosen level and content, a busy band of made-up stations, APRS packets, DTMF, CTCSS | works for the receiver, the squelch, scanning, the spectrum, APRS and KISS TNC. To do: digital voice, text messages, a computer on the cable |

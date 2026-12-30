@@ -279,6 +279,23 @@ let s_tooBig = false;   // the last link failed for the size alone
 // address, from the linker's relocations (--emit-relocs). Only those that change when it moves: an address of its own in a word
 // or a load (they move with it), a call out of it (it stays). The list's words: offset | type << 24; their number in the
 // header's relocs (offset 42), and size (12) takes them in. elf: the app's, linked at base.
+// relocated: such an image made for another address, as the radio does it itself when it opens an installed one.
+const R_ABS32 = 8, R_MOV32 = 5, R_CALL = 2, R_XCALL = 4;   // SHELF_R_* in src/module/shelf.h
+export function relocated(bin, base, to) {
+  const out = bin.slice(), n = bin[42] | bin[43] << 8, d = to - base, v = new DataView(bin.buffer, bin.byteOffset, bin.length);
+  if (!d) return out;
+  if (!n) throw new Error('made for one place only: build it again');
+  const h = o => o + 2 <= bin.length ? v.getUint16(o, true) : 0, put = (o, x) => { out[o] = x; out[o + 1] = x >>> 8; };
+  for (let i = bin.length - 4 * n; i < bin.length; i += 4) {
+    const w = v.getUint32(i, true), o = w & 0xFFFFFF, k = w >>> 24;
+    if (k === R_ABS32) { const x = (h(o) | h(o + 2) << 16) + d; put(o, x); put(o + 2, x >>> 16); }
+    else if (k === R_MOV32) { const x = (h(o + 2) | h(o + 4) << 16) + d; put(o + 2, x); put(o + 4, x >>> 16); }
+    else if (k === R_CALL) { const x = ((h(o) & 0x3F) << 16 | h(o + 2)) - d / 2; put(o, h(o) & ~0x3F | x >>> 16 & 0x3F); put(o + 2, x); }
+    else if (k === R_XCALL) { const x = (h(o + 2) >>> 1 | h(o + 4) << 15) - d / 2; put(o + 2, h(o + 2) & 1 | (x & 0x7FFF) << 1); put(o + 4, x >>> 15); }
+    else throw new Error('an address of a kind this page does not know');
+  }
+  return out;
+}
 export function withRelocs(bin, elf, base) {
   const dv = new DataView(elf.buffer, elf.byteOffset, elf.byteLength), u16 = o => dv.getUint16(o, true), u32 = o => dv.getUint32(o, true);
   const size = bin[12] | bin[13] << 8 | bin[14] << 16 | bin[15] << 24, b = bin.slice(0, size);

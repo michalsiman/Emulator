@@ -92,23 +92,14 @@ jobs:
 
       - name: The compilers and JieLi's libraries
         run: |
-          of() { sed -n "s/^  $1: *//p" Open-UV5R-Mini/.github/workflows/release.yml | head -1; }
-          LLVM=$(of LLVM_TAG) SDK=$(of JIELI_SDK_COMMIT)
-          curl -sSfL -o llvm.tar.xz "https://github.com/jvitkauskas/pi32v2-llvm/releases/download/$LLVM/pi32v2-llvm-${LLVM#pi32v2-}-linux-x64.tar.xz"
-          echo "$(of LLVM_SHA256)  llvm.tar.xz" | sha256sum -c -
-          mkdir pi32v2-llvm && tar xJf llvm.tar.xz -C pi32v2-llvm --strip-components=1
+          sh Open-UV5R-Mini/tools/fetch_toolchain.sh pi32v2-llvm
           if [ "$KIND" = ditos ]; then
             curl -sSfL -o rust.tar.xz https://github.com/jvitkauskas/pi32v2-rust/releases/download/pi32v2-1.100.0-1/pi32v2-rust-1.100.0-1-linux-x64.tar.xz
             echo "efc89e3cd13b38a22d6698b3d965c0a754bda31c0299afc9b4d73f0a73595690  rust.tar.xz" | sha256sum -c -
             mkdir pi32v2-rust && tar xJf rust.tar.xz -C pi32v2-rust --strip-components=1
           fi
-          git init -q jieli && cd jieli
-          git remote add origin https://github.com/Jieli-Tech/fw-AC63_BT_SDK.git
-          git sparse-checkout set cpu/br23/liba
-          git fetch -q --depth 1 origin "$SDK"
-          git checkout -q FETCH_HEAD
-          cd ../Open-UV5R-Mini && sh tools/sdk/fm_libs.sh ../jieli
-          mkdir -p ../fork/build && cp -r build/sdk ../fork/build/sdk
+          (cd Open-UV5R-Mini && sh tools/sdk/fm_libs.sh)
+          mkdir -p fork/build && cp -r Open-UV5R-Mini/build/sdk fork/build/
 
       - name: Build it with its apps
         working-directory: emulator
