@@ -437,6 +437,7 @@ function words() {
   for (const e of document.querySelectorAll('[data-tip]')) { e.title = t(e.dataset.tip); e.firstElementChild.setAttribute('aria-label', e.title); }
   for (const id of ['color', 'size', 'ground']) $(id).setAttribute('aria-label', t(id));
   $('clean').textContent = t('clean');
+  versionWords();
   $('lang').options[0].textContent = `${t('auto')} (${T[best(navigator.languages || [navigator.language])].name})`;
   const version = emu ? `${which === 'open' ? t('firmware') : FIRMWARES[which].name} ${emu.pack.name} (${emu.pack.commit})` : '';
   $('version').textContent = version && version + '.';
@@ -556,6 +557,17 @@ $('lang').value = choice;
 const SPEAKS = { en: 'English', cs: 'Čeština', de: 'Deutsch', es: 'Español', fr: 'Français', it: 'Italiano', pl: 'Polski', ru: 'Русский', tr: 'Türkçe' };
 $('lcdlang').append(...Object.entries(SPEAKS).map(([id, name]) => new Option(name, id)));
 $('which').append(...Object.entries(FIRMWARES).map(([id, f]) => new Option(f.name, id)));
+// the list says the version of each; a branch without versions has the day of its last change
+async function versions() {
+  await Promise.all(Object.entries(FIRMWARES).map(async ([id, f]) => { f.version ??= await load(f.at + 'firmware.json').then(b => read(b).name, () => undefined); }));
+  versionWords();
+}
+function versionWords() {
+  for (const o of $('which').options) {
+    const f = FIRMWARES[o.value], day = /^\d{4}-\d\d-\d\d$/.test(f.version);
+    o.textContent = f.version ? `${f.name} ${day ? new Date(f.version + 'T12:00').toLocaleDateString(lang) : f.version}` : f.name;
+  }
+}
 $('whichline').hidden = !!window.FILES;
 $('lang').onchange = () => { choice = $('lang').value; prefs.set('lang', choice); words(); };
 window.addEventListener('languagechange', words);
@@ -654,6 +666,7 @@ try {
   from = await sources.load();
   if (prefs.get('guide') !== 'seen') guide.go(0);
   words();
+  if (!window.FILES) versions();
   const add = new URLSearchParams(location.search).get('add');     // a link that fills in the box: ?add=someone/apps
   if (add) { $('url').value = add; $('apps').scrollIntoView(); }
   if (from.some(s => Date.now() - s.at > 86400e3)) askAgain().catch(() => {}).then(showApps);

@@ -24,7 +24,8 @@ def main():
     env = {k: v for k, v in os.environ.items() if k not in ('MAKEFLAGS', 'MFLAGS', 'MAKELEVEL')}      # not those of our own make
     for number, lang in enumerate(LANGUAGES):
         build = 'build/fw' + ('-' + lang if lang else '')
-        r = subprocess.run(['make', '-j4', '-C', source, 'TOOLCHAIN=' + tools, 'BUILD=' + build, 'UI_LANGUAGE=%d' % number], capture_output=True, text=True, env=env)
+        # the radio says in ABOUT what its Makefile finds with git describe, which does not see every tag: so as in the releases
+        r = subprocess.run(['make', '-j4', '-C', source, 'TOOLCHAIN=' + tools, 'BUILD=' + build, 'UI_LANGUAGE=%d' % number, 'FW_BUILD=' + name], capture_output=True, text=True, env=env)
         if r.returncode:
             sys.exit((r.stdout + r.stderr)[-6000:])
         subprocess.run([sys.executable, os.path.join(ROOT, 'tools', 'pack.py'), '--build', os.path.join(source, build), '--nm', os.path.join(tools, 'llvm-nm'),

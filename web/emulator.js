@@ -43,6 +43,7 @@ export class Emulator {
     if (pack.wireclock) x.emu_wire_clock(pack.wireclock);
     if (pack.wirechoice) x.emu_wire_choice(...pack.wirechoice);
     this.image = image;
+    this.sum = image.reduce((n, b) => Math.imul(n, 31) + b >>> 0, 0).toString(16);     // the same commit can be built anew
     this.reset(flash);
     this.powerOn();
   }
@@ -63,7 +64,7 @@ export class Emulator {
     this.kept = this.writes;
   }
 
-  get firmware() { return this.pack.commit + '-' + this.image.length + (this.pack.lang ? '-' + this.pack.lang : ''); }
+  get firmware() { return this.pack.commit + '-' + this.sum + (this.pack.lang ? '-' + this.pack.lang : ''); }
   get ext() { return this.bytes.subarray(this.x.emu_ext(), this.x.emu_ext() + EXT_LEN); }
   get nor() { return this.bytes.subarray(this.x.emu_nor(), this.x.emu_nor() + NOR_LEN); }
   get writes() { return this.x.emu_nor_writes() + this.x.emu_ext_writes(); }

@@ -2,11 +2,20 @@
 // an app is found and opened. Pictures go into build/.
 //   node tests/display_test.mjs
 import fs from 'node:fs';
-import { radio, file, check, end } from './radio.mjs';
+import { radio, file, json, check, end } from './radio.mjs';
+import { Emulator } from '../web/emulator.js';
 import * as shelf from '../web/shelf.js';
 
 const WORDS = { es: 'EMISION', de: 'SENDEN', pl: 'NADAJ', cs: 'APLIKACE', ru: 'PEREDACA', it: 'TRASMETTI', fr: 'EMETTRE', tr: 'UYGULAMA' };
 let e = await radio();
+e.pass(4000);
+for (const k of ['MENU', 'UP', 'MENU']) { e.tap(k); e.pass(500); }
+const about = e.ask('!screen').join('\n'), version = json('fw/firmware.json').name.replace(/^v/, '');
+check('ABOUT says the version, ' + version, about.includes('ABOUT') && new RegExp(`VERSION +${version.replace(/\./g, '\\.')} `).test(about));
+const other = file('fw/firmware.bin');
+other[other.length - 1] ^= 1;
+check('an image built anew takes the place of the one that was kept', (await Emulator.create(file('emu.wasm'), json('fw/firmware.json'), other, e.flash())).nor[0x4100 + other.length - 1] !== e.nor[0x4100 + other.length - 1]);
+e = await radio();
 e.change(x => shelf.put(x, file('apps/okfreq.bin')));
 e.pass(4000);
 for (const k of '145650') e.tap(k);
